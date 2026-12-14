@@ -1,0 +1,658 @@
+@import "tailwindcss";
+
+/*
+ * ============================================================================
+ * PALETTE TEMA
+ * ============================================================================
+ * Default = tema terang (palette dasar di :root). Tema gelap (HUD) menjadi
+ * opt-in lewat atribut di <html>:
+ *   <html data-theme="dark">
+ *
+ * Semua token di bawah di-remap ke utility Tailwind lewat blok @theme inline,
+ * sehingga kelas lama (text-slate-400, border-line/10, bg-card, ...) otomatis
+ * mengikuti tema aktif tanpa perlu diubah di setiap komponen.
+ *
+ * Ramp netral (slate/gray) & aksen (cyan/amber/...) dibalik arah luminansinya
+ * pada tema gelap: shade rendah = teks terang, shade tinggi = teks gelap.
+ * ============================================================================
+ */
+
+:root[data-theme="dark"] {
+  /* Kanvas & permukaan */
+  --pal-surface: #090b0f;   /* latar halaman */
+  --pal-elevated: #0a0d13;  /* panel, header, popover */
+  --pal-card: #0e1117;      /* kartu solid */
+  --pal-ink: #111418;       /* elemen kontras (chip aktif, tombol solid) */
+  --pal-line: #ffffff;      /* garis rambut, dipakai dengan opacity mis. /10 */
+  --pal-neutral: #ffffff;   /* tint netral (permukaan kaca), dengan opacity */
+  --pal-well: #000000;      /* isian input/well, dipakai dengan opacity */
+  --pal-shadow: rgba(0, 0, 0, 0.45);
+  --pal-hairline: #1f2937;  /* garis solid */
+
+  /* Teks */
+  --pal-foreground: #e2e8f0;
+  --pal-foreground-muted: #94a3b8;
+  --pal-foreground-subtle: #64748b;
+  --pal-on-ink: #f1f5f9;    /* teks di atas elemen --pal-ink / aksen solid */
+
+  /* Ramp netral */
+  --pal-slate-100: #f1f5f9;
+  --pal-slate-200: #e2e8f0;
+  --pal-slate-300: #cbd5e1;
+  --pal-slate-400: #94a3b8;
+  --pal-slate-500: #64748b;
+  --pal-slate-600: #475569;
+  --pal-slate-700: #334155;
+  --pal-slate-800: #1e293b;
+  --pal-slate-900: #0f172a;
+
+  --pal-gray-100: #f3f4f6;
+  --pal-gray-200: #e5e7eb;
+  --pal-gray-300: #d1d5db;
+  --pal-gray-400: #9ca3af;
+  --pal-gray-500: #6b7280;
+  --pal-gray-600: #4b5563;
+  --pal-gray-700: #374151;
+  --pal-gray-800: #1f2937;
+  --pal-gray-900: #111827;
+
+  /* Aksen */
+  --pal-cyan-100: #cffafe;
+  --pal-cyan-200: #a5f3fc;
+  --pal-cyan-300: #67e8f9;
+  --pal-cyan-400: #38bdf8;
+  --pal-cyan-500: #06b6d4;
+  --pal-amber-100: #fef3c7;
+  --pal-amber-200: #fde68a;
+  --pal-amber-300: #fcd34d;
+  --pal-amber-400: #fbbf24;
+  --pal-amber-500: #f59e0b;
+  --pal-emerald-100: #d1fae5;
+  --pal-emerald-200: #a7f3d0;
+  --pal-emerald-300: #6ee7b7;
+  --pal-emerald-400: #34d399;
+  --pal-emerald-500: #10b981;
+  --pal-red-100: #fee2e2;
+  --pal-red-200: #fecaca;
+  --pal-red-300: #fca5a5;
+  --pal-red-400: #f87171;
+  --pal-red-500: #ef4444;
+  --pal-pink-100: #fce7f3;
+  --pal-pink-200: #fbcfe8;
+  --pal-pink-300: #f9a8d4;
+  --pal-pink-400: #f472b6;
+  --pal-pink-500: #ec4899;
+  --pal-blue-100: #dbeafe;
+  --pal-blue-200: #bfdbfe;
+  --pal-blue-300: #93c5fd;
+  --pal-blue-400: #60a5fa;
+  --pal-blue-500: #3b82f6;
+  --pal-violet-100: #ede9fe;
+  --pal-violet-200: #ddd6fe;
+  --pal-violet-300: #c4b5fd;
+  --pal-violet-400: #a78bfa;
+  --pal-violet-500: #8b5cf6;
+  --pal-orange-100: #ffedd5;
+  --pal-orange-200: #fed7aa;
+  --pal-orange-300: #fdba74;
+  --pal-orange-400: #fb923c;
+  --pal-orange-500: #f97316;
+
+  color-scheme: dark;
+}
+
+:root {
+  /* Kanvas hangat seperti referensi desain (default) */
+  --pal-surface: #f4f1f2;
+  --pal-elevated: #faf8f9;
+  --pal-card: #ffffff;
+  --pal-ink: #1c1a1e;
+  --pal-line: #2b282e;
+  --pal-neutral: #2b282e;
+  --pal-well: #fffcfa;
+  --pal-shadow: rgba(28, 26, 30, 0.10);
+  --pal-hairline: #e2dcdf;
+
+  --pal-foreground: #1c1a1e;
+  --pal-foreground-muted: #6f6a72;
+  --pal-foreground-subtle: #8f8a95;
+  --pal-on-ink: #fffcfa;
+
+  /* Ramp dibalik: shade rendah = teks gelap */
+  --pal-slate-100: #141317;
+  --pal-slate-200: #2a272d;
+  --pal-slate-300: #3b3740;
+  --pal-slate-400: #6f6a72;
+  --pal-slate-500: #7d7883;
+  --pal-slate-600: #918c96;
+  --pal-slate-700: #a8a3ad;
+  --pal-slate-800: #c3bec7;
+  --pal-slate-900: #d9d4da;
+
+  --pal-gray-100: #1a181c;
+  --pal-gray-200: #2b282e;
+  --pal-gray-300: #3d3942;
+  --pal-gray-400: #6f6a72;
+  --pal-gray-500: #7d7883;
+  --pal-gray-600: #918c96;
+  --pal-gray-700: #a8a3ad;
+  --pal-gray-800: #c3bec7;
+  --pal-gray-900: #d9d4da;
+
+  --pal-cyan-100: #083344;
+  --pal-cyan-200: #0e4f5c;
+  --pal-cyan-300: #155e75;
+  --pal-cyan-400: #0e7490;
+  --pal-cyan-500: #0891b2;
+  --pal-amber-100: #451a03;
+  --pal-amber-200: #78350f;
+  --pal-amber-300: #92400e;
+  --pal-amber-400: #b45309;
+  --pal-amber-500: #d97706;
+  --pal-emerald-100: #022c22;
+  --pal-emerald-200: #064e3b;
+  --pal-emerald-300: #065f46;
+  --pal-emerald-400: #047857;
+  --pal-emerald-500: #059669;
+  --pal-red-100: #450a0a;
+  --pal-red-200: #7f1d1d;
+  --pal-red-300: #991b1b;
+  --pal-red-400: #b91c1c;
+  --pal-red-500: #dc2626;
+  --pal-pink-100: #500724;
+  --pal-pink-200: #831843;
+  --pal-pink-300: #9d174d;
+  --pal-pink-400: #be185d;
+  --pal-pink-500: #db2777;
+  --pal-blue-100: #172554;
+  --pal-blue-200: #1e3a8a;
+  --pal-blue-300: #1d4ed8;
+  --pal-blue-400: #2563eb;
+  --pal-blue-500: #3b82f6;
+  --pal-violet-100: #2e1065;
+  --pal-violet-200: #4c1d95;
+  --pal-violet-300: #5b21b6;
+  --pal-violet-400: #7c3aed;
+  --pal-violet-500: #8b5cf6;
+  --pal-orange-100: #431407;
+  --pal-orange-200: #7c2d12;
+  --pal-orange-300: #9a3412;
+  --pal-orange-400: #c2410c;
+  --pal-orange-500: #ea580c;
+
+  color-scheme: light;
+}
+
+/* Remap token palette ke sistem warna Tailwind. */
+@theme inline {
+  --color-surface: var(--pal-surface);
+  --color-elevated: var(--pal-elevated);
+  --color-card: var(--pal-card);
+  --color-ink: var(--pal-ink);
+  --color-chip: var(--pal-ink);
+  --color-line: var(--pal-line);
+  --color-neutral: var(--pal-neutral);
+  --color-well: var(--pal-well);
+  --color-hairline: var(--pal-hairline);
+  --color-foreground: var(--pal-foreground);
+  --color-on-ink: var(--pal-on-ink);
+  --color-muted: var(--pal-foreground-muted);
+  --color-subtle: var(--pal-foreground-subtle);
+
+  --color-slate-100: var(--pal-slate-100);
+  --color-slate-200: var(--pal-slate-200);
+  --color-slate-300: var(--pal-slate-300);
+  --color-slate-400: var(--pal-slate-400);
+  --color-slate-500: var(--pal-slate-500);
+  --color-slate-600: var(--pal-slate-600);
+  --color-slate-700: var(--pal-slate-700);
+  --color-slate-800: var(--pal-slate-800);
+  --color-slate-900: var(--pal-slate-900);
+
+  --color-gray-100: var(--pal-gray-100);
+  --color-gray-200: var(--pal-gray-200);
+  --color-gray-300: var(--pal-gray-300);
+  --color-gray-400: var(--pal-gray-400);
+  --color-gray-500: var(--pal-gray-500);
+  --color-gray-600: var(--pal-gray-600);
+  --color-gray-700: var(--pal-gray-700);
+  --color-gray-800: var(--pal-gray-800);
+  --color-gray-900: var(--pal-gray-900);
+
+  --color-cyan-100: var(--pal-cyan-100);
+  --color-cyan-200: var(--pal-cyan-200);
+  --color-cyan-300: var(--pal-cyan-300);
+  --color-cyan-400: var(--pal-cyan-400);
+  --color-cyan-500: var(--pal-cyan-500);
+  --color-amber-100: var(--pal-amber-100);
+  --color-amber-200: var(--pal-amber-200);
+  --color-amber-300: var(--pal-amber-300);
+  --color-amber-400: var(--pal-amber-400);
+  --color-amber-500: var(--pal-amber-500);
+  --color-emerald-100: var(--pal-emerald-100);
+  --color-emerald-200: var(--pal-emerald-200);
+  --color-emerald-300: var(--pal-emerald-300);
+  --color-emerald-400: var(--pal-emerald-400);
+  --color-emerald-500: var(--pal-emerald-500);
+  --color-red-100: var(--pal-red-100);
+  --color-red-200: var(--pal-red-200);
+  --color-red-300: var(--pal-red-300);
+  --color-red-400: var(--pal-red-400);
+  --color-red-500: var(--pal-red-500);
+  --color-pink-100: var(--pal-pink-100);
+  --color-pink-200: var(--pal-pink-200);
+  --color-pink-300: var(--pal-pink-300);
+  --color-pink-400: var(--pal-pink-400);
+  --color-pink-500: var(--pal-pink-500);
+  --color-blue-100: var(--pal-blue-100);
+  --color-blue-200: var(--pal-blue-200);
+  --color-blue-300: var(--pal-blue-300);
+  --color-blue-400: var(--pal-blue-400);
+  --color-blue-500: var(--pal-blue-500);
+  --color-violet-100: var(--pal-violet-100);
+  --color-violet-200: var(--pal-violet-200);
+  --color-violet-300: var(--pal-violet-300);
+  --color-violet-400: var(--pal-violet-400);
+  --color-violet-500: var(--pal-violet-500);
+  --color-orange-100: var(--pal-orange-100);
+  --color-orange-200: var(--pal-orange-200);
+  --color-orange-300: var(--pal-orange-300);
+  --color-orange-400: var(--pal-orange-400);
+  --color-orange-500: var(--pal-orange-500);
+}
+
+:root {
+  --color-primary: var(--pal-cyan-400);
+  --color-surface: var(--pal-surface);
+  --radius-base: 12px;
+  --nav-h: 57px;
+
+  /* Warm Assistant & ERP Workspace Tokens */
+  --glow-canvas: #e7e1da;
+  --glow-surface: #f7f4f1;
+  --glow-well: #faf8f5;
+  --glow-hover: #efeae4;
+  --glow-border: #dfd7cf;
+  --glow-border-subtle: #e5ded6;
+  --glow-border-strong: #d6cec5;
+  --glow-ink: #281c1d;
+  --glow-on-ink: #fffcfa;
+  --glow-text: #2b1e20;
+  --glow-text-secondary: #4a413e;
+  --glow-text-muted: #7b706b;
+  --glow-text-subtle: #9b918c;
+  --glow-scroll-thumb: #cfc5bb;
+  --glow-scroll-thumb-hover: #b5aba4;
+
+  /* Kinau Landing Page Palette Tokens */
+  --landing-bg: #ffffff;
+  --landing-surface-soft: #f1f5f9;
+  --landing-surface-tint: #f8fafc;
+  --landing-card-bg: #ffffff;
+  --landing-card-well: #f3f5f9;
+  --landing-navy: #141c2e;
+  --landing-navy-hover: #1e293b;
+  --landing-blue: #1f5fd6;
+  --landing-blue-soft: #eff6ff;
+  --landing-gold: #f6d365;
+  --landing-gold-highlight: #fde68a;
+  --landing-gold-soft: #f8f0d8;
+  --landing-hero-start: #e8edf5;
+  --landing-hero-mid: #f4f6fa;
+  --landing-text: #111827;
+  --landing-text-muted: #4b5563;
+  --landing-text-subtle: #9ca3af;
+  --landing-border: #e5e7eb;
+  --landing-on-navy: #ffffff;
+  --landing-shadow: rgba(15, 23, 42, 0.08);
+
+  /* Kinau Portal Login Palette Tokens */
+  --kn-bg: #ffffff;
+  --kn-panel-bg: #edf2f8;
+  --kn-card-bg: #ffffff;
+  --kn-ink: #141c2e;
+  --kn-ink-hover: #1e293b;
+  --kn-blue: #1f5fd6;
+  --kn-blue-soft: #e0ecff;
+  --kn-gold-highlight: #fde68a;
+  --kn-amber-soft: #fef3c7;
+  --kn-amber-text: #92400e;
+  --kn-amber-ring: #f59e0b;
+  --kn-text: #111827;
+  --kn-text-muted: #64748b;
+  --kn-text-subtle: #94a3b8;
+  --kn-border: #e2e8f0;
+  --kn-border-soft: #f1f5f9;
+  --kn-on-dark: #ffffff;
+  --kn-error-bg: #fef2f2;
+  --kn-error-border: #fecaca;
+  --kn-error-text: #dc2626;
+  --kn-success-bg: #f0fdf4;
+  --kn-success-border: #bbf7d0;
+  --kn-success-text: #16a34a;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--glow-scroll-thumb) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: var(--glow-scroll-thumb);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--glow-scroll-thumb-hover);
+}
+
+body {
+  background-color: var(--pal-surface);
+  color: var(--pal-foreground);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+@utility scroll-hud {
+  scrollbar-width: thin;
+  scrollbar-color: var(--pal-foreground-subtle) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--pal-foreground-subtle) 35%, transparent);
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--pal-foreground-subtle) 55%, transparent);
+  }
+}
+
+@utility glow-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #cfc5bb transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 9999px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: #d8cfc6;
+    border: 1px solid transparent;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: #b5a99d;
+  }
+}
+
+/* Kinau Login Layout & 2.5D Clay Animations */
+.kn {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: var(--kn-bg);
+  font-family: Raleway, "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: var(--kn-ink);
+}
+.kn *, .kn *::before, .kn *::after {
+  box-sizing: border-box;
+}
+.kn-shell {
+  width: min(1180px, 100%);
+  min-height: 700px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  padding: 16px;
+  border-radius: 30px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(165deg, var(--kn-shell-start) 0%, var(--kn-shell-mid) 45%, var(--kn-shell-end) 100%);
+}
+.kn-left {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 72px 12px 24px;
+}
+.kn-brand {
+  position: absolute;
+  top: 30px;
+  left: 48px;
+}
+.kn-form {
+  width: min(380px, 100%);
+}
+.kn-form h1 {
+  font-family: Comfortaa, Raleway, "Segoe UI", system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 31px;
+  margin: 0;
+  letter-spacing: -0.01em;
+  color: var(--kn-ink);
+}
+.kn-sub {
+  margin: 6px 0 36px;
+  font-size: 13.5px;
+  color: var(--kn-text-body);
+}
+.kn-field {
+  position: relative;
+  margin-bottom: 18px;
+}
+.kn-field input {
+  width: 100%;
+  height: 54px;
+  padding: 0 48px 0 18px;
+  border-radius: 13px;
+  font: inherit;
+  font-size: 14.5px;
+  color: var(--kn-ink);
+  background: var(--kn-input-bg);
+  border: 1.5px solid transparent;
+  outline: none;
+  box-shadow: 0 3px 14px rgba(70, 80, 160, 0.07);
+}
+.kn-field input::placeholder {
+  color: var(--kn-placeholder);
+}
+.kn-field.lab input,
+.kn-field input:focus {
+  background: var(--kn-input-focus);
+  border-color: var(--kn-line);
+}
+.kn-field label {
+  position: absolute;
+  top: -9px;
+  left: 14px;
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--kn-text-body);
+  background: var(--kn-input-focus);
+  border-radius: 4px;
+}
+.kn-field button {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: none;
+  padding: 8px;
+  cursor: pointer;
+  color: var(--kn-mute);
+  display: grid;
+}
+.kn-forgot {
+  display: block;
+  text-align: right;
+  font-size: 13px;
+  color: var(--kn-text-link);
+  text-decoration: none;
+  margin: 4px 2px 22px;
+}
+.kn-submit {
+  width: 100%;
+  height: 52px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--kn-ink);
+  color: var(--kn-on-dark);
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.kn-submit:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(14, 16, 32, 0.25);
+}
+.kn-submit:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.kn-or {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 26px 0;
+  font-size: 12.5px;
+  color: var(--kn-text-body);
+}
+.kn-or::before,
+.kn-or::after {
+  content: "";
+  flex: 1;
+  height: 1.5px;
+  background: var(--kn-line-soft);
+}
+.kn-google {
+  width: 100%;
+  height: 52px;
+  border-radius: 11px;
+  border: 1.5px solid var(--kn-line-btn);
+  background: var(--kn-google-bg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  cursor: pointer;
+  color: var(--kn-ink);
+}
+.kn-google svg {
+  width: 20px;
+  height: 20px;
+}
+.kn-foot {
+  text-align: center;
+  font-size: 13px;
+  color: var(--kn-text-link);
+  margin: 26px 0 0;
+}
+.kn-foot a {
+  color: var(--kn-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.kn-error {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--kn-error-bg);
+  border: 1px solid var(--kn-error-border);
+  color: var(--kn-error-text);
+  font-size: 13px;
+}
+.kn-success {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--kn-success-bg);
+  border: 1px solid var(--kn-success-border);
+  color: var(--kn-success-text);
+  font-size: 13px;
+}
+
+.kn-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 30px 30px 20px 112px;
+  min-height: 640px;
+  background: linear-gradient(160deg, var(--kn-panel-start) 0%, var(--kn-panel-mid) 55%, var(--kn-panel-end) 100%);
+}
+.kn-hex {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.9;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 42%, #000 18%, transparent 76%);
+  mask-image: radial-gradient(ellipse at 50% 42%, #000 18%, transparent 76%);
+}
+.kn-art {
+  position: absolute;
+  inset: 0;
+  padding: 16px 12px 8px;
+}
+
+.kn-float { animation: knfloat 4.4s ease-in-out infinite; }
+.kn-d1 { animation-delay: 0.6s; }
+.kn-d2 { animation-delay: 1.4s; }
+.kn-bob { animation: knbob 3.2s ease-in-out infinite; }
+.kn-blink { animation: knblink 4.5s infinite; }
+.kn-draw { animation: kndraw 1.8s ease-in-out infinite alternate; }
+.kn-up { animation: knup 1.6s ease-in-out infinite; }
+.kn-type { transform-box: fill-box; transform-origin: left center; animation: kntype 4s ease-in-out infinite; }
+.kn-pulse { transform-box: fill-box; transform-origin: center; animation: knpulse 2s ease-in-out infinite; }
+.kn-tw { transform-box: fill-box; transform-origin: center; animation: kntw 2.4s ease-in-out infinite; }
+.kn-tw.kn-d { animation-delay: 0.8s; }
+
+@keyframes knfloat { 50% { transform: translateY(-6px); } }
+@keyframes knbob { 50% { transform: translateY(-2.5px); } }
+@keyframes knblink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes kndraw { from { transform: rotate(-2.5deg); } to { transform: rotate(3deg); } }
+@keyframes knup { 0%, 100% { transform: translateY(2px); opacity: 0.7; } 50% { transform: translateY(-3px); opacity: 1; } }
+@keyframes kntype { 0% { transform: scaleX(0); } 55%, 90% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+@keyframes knpulse { 50% { transform: scale(1.14); } }
+@keyframes kntw { 50% { transform: scale(0.5) rotate(25deg); opacity: 0.5; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .kn-float, .kn-bob, .kn-blink, .kn-draw, .kn-up, .kn-pulse, .kn-tw, .kn-type {
+    animation: none;
+  }
+}
+@media (max-width: 900px) {
+  .kn-shell { grid-template-columns: 1fr; }
+  .kn-panel { display: none; }
+  .kn-brand { left: 28px; }
+}

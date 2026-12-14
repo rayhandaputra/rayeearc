@@ -1,0 +1,12 @@
+{
+  "name": "@internal/scaffold",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "scaffold": "./src/cli.ts"
+  },
+  "dependencies": {
+    "tsx": "^4.19.0"
+  }
+}
