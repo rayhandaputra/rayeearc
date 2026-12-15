@@ -55,6 +55,7 @@ export type <Pascal>Item = {
   id: string;
   title: string;
   desc: string;
+  image?: string;
 };
 
 export const <NAME>_DATA: <Pascal>Item[] = [
@@ -117,8 +118,18 @@ Tool menyisipkan baris ke blok yang sudah ada atau membuat blok jika belum ada. 
 - `npx tsc --noEmit` tetap 0 error, `npm run build` sukses.
 - Verifikasi route `/landing-v2` tidak berubah dan `/landing` utuh.
 
+## Image asset convention
+
+Section dengan gambar memakai aset di `public/kinau-landing-asset/`, path `/kinau-landing-asset/<file>` (sama seperti `/landing`). Contoh yang dipakai landing-v2:
+
+- `AboutCompanyView` → `/kinau-landing-asset/company-kinau-logo.jpeg`
+- `ProductionMachineView` → `/kinau-landing-asset/printer-card.png`
+
+Generator tidak membuat file gambar. Jika section baru butuh gambar, data item menyimpan field `image` dan view merender `<img src={item.image} ... loading="lazy" />`.
+
 ## Out of scope
 
 - Types global di `types.ts`.
 - Route / loader / server.
 - Modul selain landing-v2 (meski `--module` generik, tidak diuji).
+- Menyalin atau membuat file gambar baru.
