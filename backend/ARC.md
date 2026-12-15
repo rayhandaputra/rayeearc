@@ -21,4 +21,5 @@
 | `glow-fitness` | Log latihan & catatan kebugaran |
 | `glow-notebook` | Halaman catatan, kategori, & konten |
 | `glow-money` | Budget, bills, income, & expenses |
+| `invitations` | Undangan pernikahan digital, RSVP, & ucapan (PostgreSQL + Sequelize) |
 | `system` | Health check & utilitas sistem |

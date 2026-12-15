@@ -38,3 +38,16 @@
 | `finance.ts` | `/finance` | Finance Classic HUD |
 | `trading.ts` | `/trading` | Trading Classic HUD |
 | `orders.ts` | `/orders` | Orders Classic HUD |
+
+## Digital Wedding Invitation
+| Route File | URL | Deskripsi |
+|---|---|---|
+| `u.$slug.ts` | `/u/:slug` | Halaman undangan pernikahan digital publik (SSR, `?to=NamaTamu`) |
+| `u.$slug.og.ts` | `/u/:slug/og` | Resource route SVG OpenGraph preview card untuk WhatsApp/sosial |
+| `u.$slug.rsvp.ts` | `/u/:slug/rsvp` | Resource route `POST` konfirmasi RSVP (Zod + honeypot + rate limit) |
+| `u.$slug.wishes.ts` | `/u/:slug/wishes` | Resource route `GET`/`POST` ucapan & doa tamu |
+| `templates.ts` | `/templates` | Katalog template undangan & pratinjau |
+| `invitations._index.ts` | `/invitations` | Landing platform undangan digital |
+| `invitations.dashboard._index.ts` | `/invitations/dashboard` | Dashboard daftar undangan klien (RBAC + filter `q` terenkripsi) |
+| `invitations.dashboard.$id.ts` | `/invitations/dashboard/:id` | Editor undangan klien + live preview template |
+| `api.invitations.upload.ts` | `/api/invitations/upload` | Resource route presigned upload gambar (R2/S3 interface) |

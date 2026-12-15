@@ -10,9 +10,16 @@ const dbOptions: SequelizeOptions = {
     logging: CONFIG.env === "development" ? console.log : false,
 };
 
+const { url, ...mainConfig } = databases.main;
+
 export const SequelizeConnection = {
-    main: new Sequelize({
-        ...databases.main,
-        ...dbOptions,
-    }),
+    main: url
+        ? new Sequelize(url, {
+              ...dbOptions,
+              dialectOptions: mainConfig.dialectOptions,
+          })
+        : new Sequelize({
+              ...mainConfig,
+              ...dbOptions,
+          }),
 };

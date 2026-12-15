@@ -1,6 +1,17 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowLeft, Check, Globe, Monitor, Moon, Sun, Home } from 'lucide-react';
+import {
+  ArrowLeft,
+  Check,
+  Globe,
+  Heart,
+  Home,
+  Layers,
+  LayoutDashboard,
+  Monitor,
+  Moon,
+  Sun,
+} from 'lucide-react';
 
 export function SettingsPanelView({ version }: { version: string }) {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -98,6 +109,50 @@ export function SettingsPanelView({ version }: { version: string }) {
                 <p className="text-xs text-[#8b817c]">Public marketing page</p>
               </div>
               <Home className="h-4 w-4 text-[#f59e0b]" />
+            </Link>
+
+            <Link
+              to="/invitations"
+              className="flex items-center justify-between rounded-2xl border border-[var(--glow-border-subtle)] bg-[var(--glow-well)] p-4 text-[var(--glow-text)] transition-colors hover:bg-[var(--glow-hover)]"
+            >
+              <div>
+                <p className="text-sm font-semibold">Invitations</p>
+                <p className="text-xs text-[var(--glow-text-muted)]">Platform undangan digital</p>
+              </div>
+              <Heart className="h-4 w-4 text-[var(--inv-accent)]" />
+            </Link>
+
+            <Link
+              to="/invitations/dashboard"
+              className="flex items-center justify-between rounded-2xl border border-[var(--glow-border-subtle)] bg-[var(--glow-well)] p-4 text-[var(--glow-text)] transition-colors hover:bg-[var(--glow-hover)]"
+            >
+              <div>
+                <p className="text-sm font-semibold">Invitation Dashboard</p>
+                <p className="text-xs text-[var(--glow-text-muted)]">Kelola &amp; edit undangan</p>
+              </div>
+              <LayoutDashboard className="h-4 w-4 text-[var(--inv-accent)]" />
+            </Link>
+
+            <Link
+              to="/templates"
+              className="flex items-center justify-between rounded-2xl border border-[var(--glow-border-subtle)] bg-[var(--glow-well)] p-4 text-[var(--glow-text)] transition-colors hover:bg-[var(--glow-hover)]"
+            >
+              <div>
+                <p className="text-sm font-semibold">Template Catalog</p>
+                <p className="text-xs text-[var(--glow-text-muted)]">Floral Classic &amp; Minimal</p>
+              </div>
+              <Layers className="h-4 w-4 text-[var(--inv-accent)]" />
+            </Link>
+
+            <Link
+              to="/u/anisa-fajar?to=Tamu%20VIP"
+              className="flex items-center justify-between rounded-2xl border border-[var(--glow-border-subtle)] bg-[var(--glow-well)] p-4 text-[var(--glow-text)] transition-colors hover:bg-[var(--glow-hover)]"
+            >
+              <div>
+                <p className="text-sm font-semibold">Demo Undangan</p>
+                <p className="text-xs text-[var(--glow-text-muted)]">/u/anisa-fajar</p>
+              </div>
+              <Heart className="h-4 w-4 text-[var(--inv-accent)]" />
             </Link>
           </div>
         </section>

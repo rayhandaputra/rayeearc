@@ -10,11 +10,13 @@ import { glowNotebookRoutes } from "../modules/glow-notebook/routes";
 import { glowSelfCareRoutes } from "../modules/glow-self-care/routes";
 import { glowTodayRoutes } from "../modules/glow-today/routes";
 import { glowWorkRoutes } from "../modules/glow-work/routes";
+import { invitationRoutes } from "../modules/invitations/routes";
 import { systemRoutes } from "../modules/system/routes";
 import { getGlowBootstrap } from "./glow-bootstrap";
 
 const MODULES: ModuleRouteConfig[] = [
     systemRoutes,
+    invitationRoutes,
     glowTodayRoutes,
     glowWorkRoutes,
     glowCalendarRoutes,

@@ -1,25 +1,16 @@
-export interface AuthMilestone {
-  label: string;
-  status: 'done' | 'current' | 'pending';
-}
+export type AuthMode = 'signin' | 'forgot' | 'magic';
+export type AuthQuickProvider = 'Google' | 'Apple' | 'Facebook';
 
 export interface AuthPortalShowcase {
-  badge: string;
-  headlinePrefix: string;
-  headlineHighlight: string;
-  headlineSuffix: string;
+  brandName: string;
+  brandLabel: string;
+  headlineLines: string[];
   description: string;
-  cardEyebrow: string;
-  cardTitle: string;
-  cardStage: string;
-  progressLabel: string;
-  progressPercent: number;
-  milestones: AuthMilestone[];
-  toastInitials: string;
-  toastTitle: string;
-  toastMeta: string;
-  copyright: string;
-  securityNote: string;
+  closingNote: string;
+  mobileTitle: string;
+  mobileSubtitle: string;
+  skipText: string;
+  skipHref: string;
 }
 
 export interface AuthConfig {
@@ -33,11 +24,13 @@ export interface AuthConfig {
   passwordLabel: string;
   passwordPlaceholder: string;
   forgotPasswordText: string;
-  forgotPasswordHref: string;
   rememberText: string;
   submitText: string;
-  dividerText: string;
   magicLinkText: string;
+  socialDividerText: string;
+  googleText: string;
+  appleText: string;
+  facebookText: string;
   registerPrompt: string;
   registerLinkText: string;
   registerHref: string;

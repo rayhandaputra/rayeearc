@@ -6,6 +6,7 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLocation,
   useRouteError,
 } from 'react-router';
 import type { LinksFunction } from 'react-router';
@@ -27,7 +28,7 @@ export const links: LinksFunction = () => [
   },
   {
     rel: 'stylesheet',
-    href: 'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap',
+    href: 'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Playball&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap',
   },
 ];
 
@@ -37,12 +38,33 @@ export function Layout({ children }: { children: React.ReactNode }) {
   } as CSSProperties;
 
   useEffect(() => {
+    try {
+      const t = localStorage.getItem('app-theme');
+      if (t === 'light' || t === 'dark') {
+        document.documentElement.dataset.theme = t;
+      }
+    } catch {
+      /* ignore */
+    }
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(() => {
-          /* Abaikan jika SW gagal register */
+      if (import.meta.env.PROD) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch(() => {
+            /* Abaikan jika SW gagal register */
+          });
         });
-      });
+      } else {
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => {
+            regs.forEach((reg) => {
+              void reg.unregister();
+            });
+          })
+          .catch(() => {
+            /* ignore */
+          });
+      }
     }
   }, []);
 
@@ -52,12 +74,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content={activeTheme.primary} />
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "try{var t=localStorage.getItem('app-theme');if(t==='light'||t==='dark'){document.documentElement.dataset.theme=t}}catch(e){}",
-          }}
-        />
         <meta name="mobile-web-app-capable" content="yes" />
         <Meta />
         <Links />
@@ -72,23 +88,28 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  const location = useLocation();
+  const isPublicInvitation = location.pathname.startsWith('/u/');
+
   return (
     <div className="min-h-screen">
       <Outlet />
 
       {/* Global Version Control & Settings Action */}
-      <div className="fixed right-4 bottom-2 z-50 flex items-center gap-1.5 rounded-full border border-[#dfd7cf]/90 bg-[#f7f4f1]/90 px-2.5 py-1 text-[11px] font-medium text-[#5c524e] shadow-[0_4px_14px_rgba(40,28,29,0.1)] backdrop-blur-md">
-        <span className="tabular-nums">{APP_VERSION}</span>
-        <span className="h-3 w-px bg-[#dfd7cf]" aria-hidden="true" />
-        <Link
-          to="/settings"
-          title="System Settings"
-          aria-label="System Settings"
-          className="flex h-6 w-6 items-center justify-center rounded-full text-[#4a413e] transition-colors hover:bg-[#281c1d] hover:text-[#fffcfa]"
-        >
-          <Settings className="h-3.5 w-3.5" />
-        </Link>
-      </div>
+      {!isPublicInvitation && (
+        <div className="fixed right-4 bottom-2 z-50 flex items-center gap-1.5 rounded-full border border-[#dfd7cf]/90 bg-[#f7f4f1]/90 px-2.5 py-1 text-[11px] font-medium text-[#5c524e] shadow-[0_4px_14px_rgba(40,28,29,0.1)] backdrop-blur-md">
+          <span className="tabular-nums">{APP_VERSION}</span>
+          <span className="h-3 w-px bg-[#dfd7cf]" aria-hidden="true" />
+          <Link
+            to="/settings"
+            title="System Settings"
+            aria-label="System Settings"
+            className="flex h-6 w-6 items-center justify-center rounded-full text-[#4a413e] transition-colors hover:bg-[#281c1d] hover:text-[#fffcfa]"
+          >
+            <Settings className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

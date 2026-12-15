@@ -5,4 +5,7 @@ export const AuthShowcaseSection = (initial: AuthInitialPayload) =>
   Feature.AuthShowcaseBlock({ showcase: initial.showcase });
 
 export const AuthFormSection = (initial: AuthInitialPayload) =>
-  Feature.AuthFormBlock({ config: initial.config });
+  Feature.AuthFormBlock({
+    config: initial.config,
+    showcase: initial.showcase,
+  });

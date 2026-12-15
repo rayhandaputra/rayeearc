@@ -308,28 +308,48 @@
 
   /* Kinau Portal Login Palette Tokens */
   --kn-bg: #ffffff;
-  --kn-panel-bg: #edf2f8;
+  --kn-ocean-deep: #05181d;
+  --kn-ocean-mid: #0b3740;
+  --kn-teal: #0b4752;
+  --kn-teal-hover: #07343d;
+  --kn-teal-soft: #e8f3f5;
+  --kn-panel-bg: #072228;
   --kn-card-bg: #ffffff;
-  --kn-ink: #141c2e;
-  --kn-ink-hover: #1e293b;
-  --kn-blue: #1f5fd6;
-  --kn-blue-soft: #e0ecff;
+  --kn-input-well: #f1f4f6;
+  --kn-ink: #091d22;
+  --kn-ink-hover: #133138;
+  --kn-blue: #0b4752;
+  --kn-blue-soft: #e3f0f2;
   --kn-gold-highlight: #fde68a;
   --kn-amber-soft: #fef3c7;
   --kn-amber-text: #92400e;
   --kn-amber-ring: #f59e0b;
-  --kn-text: #111827;
-  --kn-text-muted: #64748b;
-  --kn-text-subtle: #94a3b8;
-  --kn-border: #e2e8f0;
-  --kn-border-soft: #f1f5f9;
+  --kn-text: #091d22;
+  --kn-text-muted: #556b71;
+  --kn-text-subtle: #8ca0a6;
+  --kn-border: #d4e0e3;
+  --kn-border-soft: #eef4f5;
   --kn-on-dark: #ffffff;
   --kn-error-bg: #fef2f2;
   --kn-error-border: #fecaca;
   --kn-error-text: #dc2626;
   --kn-success-bg: #f0fdf4;
   --kn-success-border: #bbf7d0;
-  --kn-success-text: #16a34a;
+  --kn-success-text: #15803d;
+
+  /* Digital Wedding Invitation Platform Default Tokens */
+  --inv-bg: var(--pal-surface);
+  --inv-surface: var(--pal-card);
+  --inv-surface-muted: var(--glow-well);
+  --inv-ink: var(--pal-foreground);
+  --inv-muted: var(--pal-foreground-muted);
+  --inv-accent: #8c5a4f;
+  --inv-accent-soft: #f5ebe6;
+  --inv-on-accent: #fffcfa;
+  --inv-border: var(--glow-border);
+  --inv-radius: 16px;
+  --inv-font-display: 'Georgia', 'Times New Roman', serif;
+  --inv-font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 * {
@@ -655,4 +675,41 @@ body {
   .kn-shell { grid-template-columns: 1fr; }
   .kn-panel { display: none; }
   .kn-brand { left: 28px; }
+}
+
+/* Invitation Royal Champagne Falling Petals (compositor-only) */
+@keyframes invPetalFall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.72;
+  }
+  85% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(28px, 105vh, 0) rotate(220deg);
+    opacity: 0;
+  }
+}
+
+.inv-petal {
+  animation: invPetalFall var(--petal-dur, 14s) linear var(--petal-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inv-petal {
+    animation: none;
+    display: none;
+  }
+}
+
+.inv-parchment-bg {
+  background-color: var(--inv-bg);
+  background-image: url('/images/invitations/royal/parchment-bg.jpg');
+  background-size: cover;
+  background-position: center;
 }

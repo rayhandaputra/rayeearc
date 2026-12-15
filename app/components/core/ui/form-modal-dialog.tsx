@@ -62,13 +62,38 @@ export default function FormModalDialog({ label, intent, fields, onClose }: Dial
               >
                 {field.label}
               </label>
-              <input
-                id={field.name}
-                name={field.name}
-                type={field.type}
-                required={field.required}
-                className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-slate-100 focus:border-[var(--color-primary)] focus:outline-none"
-              />
+              {field.type === 'textarea' ? (
+                <textarea
+                  id={field.name}
+                  name={field.name}
+                  required={field.required}
+                  placeholder={field.placeholder}
+                  rows={3}
+                  className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-slate-100 focus:border-[var(--color-primary)] focus:outline-none"
+                />
+              ) : field.type === 'select' ? (
+                <select
+                  id={field.name}
+                  name={field.name}
+                  required={field.required}
+                  className="w-full rounded-lg border border-hairline bg-card px-3 py-2 text-sm text-slate-100 focus:border-[var(--color-primary)] focus:outline-none"
+                >
+                  {(field.options ?? []).map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  id={field.name}
+                  name={field.name}
+                  type={field.type}
+                  required={field.required}
+                  placeholder={field.placeholder}
+                  className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-slate-100 focus:border-[var(--color-primary)] focus:outline-none"
+                />
+              )}
             </div>
           ))}
 

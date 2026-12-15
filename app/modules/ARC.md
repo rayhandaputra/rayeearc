@@ -14,3 +14,8 @@
 | `finance` | Modul Finance Classic HUD | `constant.ts`, `server.ts`, `sections.ts` |
 | `trading` | Modul Trading Classic HUD | `constant.ts`, `server.ts`, `sections.ts` |
 | `order` | Modul Orders Classic HUD | `constant.ts`, `server.ts`, `sections.ts` |
+| `invitation` | Platform undangan pernikahan digital multi-template (`/u/:slug`: `floral-classic`, `modern-minimal`, `royal-champagne`) | `constant.ts`, `store.server.ts`, `templates/` |
+| `rsvp` | Konfirmasi kehadiran tamu undangan (resource route + Zod) | `constant.ts` |
+| `wishes` | Ucapan & doa tamu undangan | `constant.ts` |
+| `catalog` | Katalog template undangan | `constant.ts` |
+| `invitation-dashboard` | Dashboard & editor klien undangan digital (terpisah dari Classic HUD `dashboard`) | `constant.ts` |

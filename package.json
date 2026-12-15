@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "build": "react-router build",
-    "dev": "react-router dev",
-    "start": "react-router-serve ./build/server/index.js",
+    "dev": "react-router dev --host 0.0.0.0 --port 3000",
+    "start": "PORT=3000 HOST=0.0.0.0 react-router-serve ./build/server/index.js",
     "typecheck": "react-router typegen && tsc",
+    "lint": "eslint app/builder app/components app/modules app/routes",
+    "test": "vitest run",
     "scaffold": "tsx tools/scaffold/src/cli.ts",
     "gen:module": "tsx tools/gen-module/cli.ts",
     "prepare": "husky"
@@ -18,9 +20,11 @@
     "@react-router/serve": "^7.1.3",
     "isbot": "^5.1.17",
     "lucide-react": "^0.468.0",
+    "motion": "^15.0.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-router": "^7.1.3"
+    "react-router": "^7.1.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@react-router/dev": "^7.1.3",
@@ -28,12 +32,15 @@
     "@types/node": "^20",
     "@types/react": "^19.0.1",
     "@types/react-dom": "^19.0.1",
+    "eslint": "^10.17.0",
     "husky": "^9.1.7",
     "tailwindcss": "^4.0.0",
     "tsx": "^4.23.15",
     "typescript": "^5.7.2",
+    "typescript-eslint": "^8.75.0",
     "vite": "^5.4.11",
     "vite-plugin-pwa": "^2.0.0",
-    "vite-tsconfig-paths": "^5.1.4"
+    "vite-tsconfig-paths": "^5.1.4",
+    "vitest": "^2.1.8"
   }
 }

@@ -1,0 +1,12 @@
+export { Cover } from './blocks/cover';
+export { Hero } from './blocks/hero';
+export { Couple } from './blocks/couple';
+export { Event } from './blocks/event';
+export { Countdown } from './blocks/countdown';
+export { Gallery } from './blocks/gallery';
+export { LoveStory } from './blocks/love-story';
+export { Gift } from './blocks/gift';
+export { Footer } from './blocks/footer';
+export { MusicPlayer } from './blocks/music-player';
+export { RoyalBackdrop, BottomNav } from './blocks/royal-extras';
+export { Reveal } from './ui/reveal';

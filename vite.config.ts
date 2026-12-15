@@ -5,6 +5,25 @@ import tsconfigPaths from 'vite-tsconfig-paths';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  server: {
+    host: '0.0.0.0',
+    port: 3000,
+  },
+  resolve: {
+    dedupe: ['react', 'react-dom'],
+  },
+  optimizeDeps: {
+    include: [
+      'react',
+      'react-dom',
+      'react-dom/client',
+      'react/jsx-runtime',
+      'react/jsx-dev-runtime',
+      'react-router',
+      'lucide-react',
+      'motion/react',
+    ],
+  },
   plugins: [
     tailwindcss(),
     reactRouter(),
@@ -14,8 +33,7 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['pwa-192.png', 'pwa-512.png', 'apple-touch-icon.png'],
       devOptions: {
-        enabled: true,
-        navigateFallback: '/',
+        enabled: false,
       },
       manifest: {
         id: '/',

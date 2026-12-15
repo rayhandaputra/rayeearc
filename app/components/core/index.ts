@@ -1,4 +1,6 @@
 export { Layout } from './blocks/layout';
+export { Page } from './blocks/page';
+export { InvitationShell } from './blocks/invitation-shell';
 export { HudShell } from './blocks/hud-shell';
 export { Grid } from './blocks/grid';
 export { Card } from './blocks/card';
@@ -21,3 +23,5 @@ export { Badge } from './ui/badge';
 export { Avatar } from './ui/avatar';
 export { Divider } from './ui/divider';
 export { SearchInput } from './ui/search-input';
+export { createErrorBoundary } from './blocks/route-error';
+export { RouteErrorView } from './ui/route-error';

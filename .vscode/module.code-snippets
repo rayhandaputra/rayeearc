@@ -1,0 +1,16 @@
+{
+  "Module page": {
+    "scope": "typescript",
+    "prefix": "mpage",
+    "body": [
+      "import { createPage } from \"~/builder/page\";",
+      "import * as UI from \"~/components/core\";",
+      "",
+      "export default createPage(() =>",
+      "  UI.Page(\"${1:Judul}\").body(",
+      "    UI.Card(\"${2:Blok}\").body($0),",
+      "  ),",
+      ");"
+    ]
+  }
+}

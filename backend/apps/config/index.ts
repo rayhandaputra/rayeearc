@@ -1,8 +1,14 @@
+const envSource =
+    (globalThis as { Bun?: { env?: Record<string, string | undefined> } }).Bun
+        ?.env ?? process.env;
+const env = envSource.ENV || envSource.NODE_ENV || "development";
+
 export const CONFIG = {
-    port: Number(Bun.env.PORT || 3109),
-    env: Bun.env.ENV || "development",
+    port: Number(envSource.PORT || 3109),
+    env,
+    isProduction: env === "production",
     version: {
-        code: Bun.env.VERSION_CODE || "1",
-        name: Bun.env.VERSION_NAME || "0.0.1",
+        code: envSource.VERSION_CODE || "1",
+        name: envSource.VERSION_NAME || "0.0.1",
     },
 };
