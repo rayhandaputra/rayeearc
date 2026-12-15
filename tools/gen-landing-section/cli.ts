@@ -60,7 +60,7 @@ export function parseArgs(argv: string[]): CliOptions {
     } else if (arg === "--tone" && args[i + 1]) {
       const val = args[++i];
       if (val !== "base" && val !== "surface" && val !== "navy") {
-        throw new Error(`[gen-landing-section] Tone tidak valid: ${val}. Gunakan base, surface, atau navy.`);
+        throw new Error(`Tone tidak valid: ${val}. Gunakan base, surface, atau navy.`);
       }
       tone = val;
     } else if (arg === "--id" && args[i + 1]) {
@@ -74,12 +74,12 @@ export function parseArgs(argv: string[]): CliOptions {
     } else if (!arg.startsWith("-") && !name) {
       name = arg;
     } else {
-      throw new Error(`[gen-landing-section] Argumen tidak dikenal: ${arg}`);
+      throw new Error(`Argumen tidak dikenal: ${arg}`);
     }
   }
 
   if (!name) {
-    throw new Error("[gen-landing-section] Nama section wajib diisi. Contoh: npm run gen:landing-section testimonial");
+    throw new Error("Nama section wajib diisi. Contoh: npm run gen:landing-section testimonial");
   }
 
   const kebab = toKebab(name);

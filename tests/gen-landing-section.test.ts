@@ -15,3 +15,15 @@ describe("name helpers", () => {
     expect(toCamel("TestimonialSection")).toBe("testimonialSection");
   });
 });
+
+describe("parseArgs errors", () => {
+  it("throws plain message when name missing (no double prefix)", () => {
+    expect(() => parseArgs(["--dry-run"])).toThrow(/^Nama section wajib/);
+  });
+
+  it("throws plain message for invalid tone (no double prefix)", () => {
+    expect(() => parseArgs(["hero", "--tone", "sepia"])).toThrow(
+      /^Tone tidak valid: sepia/
+    );
+  });
+});
