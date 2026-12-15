@@ -114,6 +114,57 @@ Options:
 `);
 }
 
+export function renderDataFile(name: string): string {
+  const pascal = toPascal(name);
+  const upper = name.replace(/-/g, "_").toUpperCase();
+  return `export type ${pascal}Item = {
+  id: string;
+  title: string;
+  desc: string;
+  image?: string;
+};
+
+export const ${upper}_DATA: ${pascal}Item[] = [
+  {
+    id: "item-1",
+    title: "Judul item",
+    desc: "Deskripsi singkat item.",
+    image: "/kinau-landing-asset/company-kinau-logo.jpeg",
+  },
+];
+`;
+}
+
+export function renderViewFile(name: string, module = "landing-v2"): string {
+  const pascal = toPascal(name);
+  return `import type { ${pascal}Item } from "~/modules/${module}/data/${name}";
+
+export function ${pascal}View({ items }: { items: ${pascal}Item[] }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {items.map((item) => (
+        <article
+          key={item.id}
+          className="rounded-3xl bg-[var(--pal-surface-elevated)] border border-[var(--pal-border)] p-6 space-y-3"
+        >
+          {item.image ? (
+            <img
+              src={item.image}
+              alt={item.title}
+              className="aspect-[4/3] w-full rounded-2xl border border-[var(--pal-border)] object-cover"
+              loading="lazy"
+            />
+          ) : null}
+          <h3 className="text-lg font-extrabold text-[var(--pal-ink)]">{item.title}</h3>
+          <p className="text-sm text-[var(--pal-muted)] leading-relaxed">{item.desc}</p>
+        </article>
+      ))}
+    </div>
+  );
+}
+`;
+}
+
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   void opts;
