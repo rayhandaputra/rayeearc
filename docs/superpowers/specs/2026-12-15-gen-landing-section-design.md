@@ -73,9 +73,9 @@ export { <Pascal>View } from "./ui/<name>";
 // /gen-landing-section:<name>
 ```
 
-`sections.ts` — dua blok penanda terpisah. Blok import disisipkan tepat setelah import existing di bagian atas; blok section disisipkan di akhir file.
+`sections.ts` — dua blok penanda terpisah, keduanya disisipkan di akhir file. ESM meng-hoist import, sehingga blok import di bawah tetap valid.
 
-Blok import (dekat atas):
+Blok import:
 
 ```ts
 // gen-landing-section:imports
