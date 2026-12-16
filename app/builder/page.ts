@@ -5,10 +5,11 @@ import type { Block } from './node';
  * Factory halaman ber-RBAC untuk dashboard & modul internal.
  * @example export default createPage<OrderData>((data) => UI.Layout('Pesanan').body(...))
  */
-export function createPage<T extends { permissions: string[] }>(view: (data: T) => Block) {
+export function createPage<T extends { permissions?: string[] }>(view: (data: T) => Block) {
   return function ModulePage() {
-    const data = useLoaderData() as T;
-    return view(data).build((p) => data.permissions.includes(p));
+    const data = (useLoaderData() as T | undefined) ?? ({} as T);
+    const permissions = data.permissions ?? [];
+    return view(data).build((p) => permissions.includes(p));
   };
 }
 

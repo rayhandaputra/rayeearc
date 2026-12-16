@@ -28,7 +28,7 @@ export const links: LinksFunction = () => [
   },
   {
     rel: 'stylesheet',
-    href: 'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Playball&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap',
+    href: 'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Playball&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap',
   },
 ];
 
@@ -97,7 +97,7 @@ export default function App() {
 
       {/* Global Version Control & Settings Action */}
       {!isPublicInvitation && (
-        <div className="fixed right-4 bottom-2 z-50 flex items-center gap-1.5 rounded-full border border-[#dfd7cf]/90 bg-[#f7f4f1]/90 px-2.5 py-1 text-[11px] font-medium text-[#5c524e] shadow-[0_4px_14px_rgba(40,28,29,0.1)] backdrop-blur-md">
+        <div className="fixed right-4 bottom-2 z-50 hidden md:flex items-center gap-1.5 rounded-full border border-[#dfd7cf]/90 bg-[#f7f4f1]/90 px-2.5 py-1 text-[11px] font-medium text-[#5c524e] shadow-[0_4px_14px_rgba(40,28,29,0.1)] backdrop-blur-md">
           <span className="tabular-nums">{APP_VERSION}</span>
           <span className="h-3 w-px bg-[#dfd7cf]" aria-hidden="true" />
           <Link

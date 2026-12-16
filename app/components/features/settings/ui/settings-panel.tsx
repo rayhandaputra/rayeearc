@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Monitor,
   Moon,
+  Sparkles,
   Sun,
 } from 'lucide-react';
 
@@ -109,6 +110,17 @@ export function SettingsPanelView({ version }: { version: string }) {
                 <p className="text-xs text-[#8b817c]">Public marketing page</p>
               </div>
               <Home className="h-4 w-4 text-[#f59e0b]" />
+            </Link>
+
+            <Link
+              to="/landing-v2"
+              className="flex items-center justify-between rounded-2xl border border-[#e3dcd5] bg-[#faf8f5] p-4 text-[#2b1e20] transition-colors hover:bg-[#efeae4]"
+            >
+              <div>
+                <p className="text-sm font-semibold">Landing Page V2</p>
+                <p className="text-xs text-[#8b817c]">New marketing experience</p>
+              </div>
+              <Sparkles className="h-4 w-4 text-[#1A66D6]" />
             </Link>
 
             <Link

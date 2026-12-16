@@ -2,6 +2,7 @@
 
 export { createPage } from './page';
 export { block, type Block } from './node';
+export { Custom } from './custom';
 export type { Crumb, Column, Field } from './types';
 
 export { Layout } from '~/components/core/blocks/layout';

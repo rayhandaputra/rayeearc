@@ -713,3 +713,53 @@ body {
   background-size: cover;
   background-position: center;
 }
+
+
+/* ===== Landing V2 tokens (scoped: tidak mengubah halaman lain) ===== */
+.landing-v2 {
+  --pal-base: #F7F8FB;
+  --pal-surface: #EAEFF7;
+  --pal-surface-elevated: #FFFFFF;
+  --pal-border: #D2DBE8;
+  --pal-ink: #1D2738;
+  --pal-muted: #5F6A7C;
+  --pal-brand: #1A66D6;
+  --pal-brand-soft: #E5EFFD;
+  --pal-accent: #F3D27A;
+  --pal-accent-hover: #EBC35B;
+  --pal-on-dark: #F7F8FB;
+  --pal-on-dark-muted: #B8C4D9;
+  --pal-navbar-blur: rgba(247, 248, 251, 0.8);
+
+  --lv2-radius-card: 28px;
+  --lv2-radius-pill: 9999px;
+  --lv2-container: 1200px;
+  --lv2-section-y: clamp(96px, 10vw, 120px);
+  --lv2-gap: 24px;
+  --lv2-fs-h1: clamp(2.25rem, 4.5vw, 3.5rem);
+  --lv2-fs-h2: clamp(1.75rem, 3vw, 2.5rem);
+  --lv2-fs-body: 1rem;
+
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  font-size: var(--lv2-fs-body);
+  background: var(--pal-base);
+  color: var(--pal-ink);
+  -webkit-font-smoothing: antialiased;
+}
+.landing-v2 h1 { font-size: var(--lv2-fs-h1); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
+.landing-v2 h2 { font-size: var(--lv2-fs-h2); font-weight: 800; line-height: 1.2; letter-spacing: -0.015em; }
+
+@keyframes lv2-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.lv2-progress-bar {
+  transform-origin: left;
+  animation: lv2-progress 4.5s linear forwards;
+}
+.lv2-progress-bar[data-paused="true"] {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lv2-progress-bar { animation: none; transform: scaleX(1); }
+}
