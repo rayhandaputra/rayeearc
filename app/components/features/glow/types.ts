@@ -6,7 +6,8 @@ export type GlowTabId =
   | 'self-care'
   | 'fitness'
   | 'notebook'
-  | 'money';
+  | 'money'
+  | 'brain';
 
 export type MoodOption = 'Heavy' | 'Low' | 'Okay' | 'Good' | 'Bright';
 

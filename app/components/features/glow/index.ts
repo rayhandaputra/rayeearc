@@ -33,6 +33,7 @@ export {
   GlowNotebookPaper,
 } from './blocks/glow-notebook';
 export { GlowMoney } from './blocks/glow-money';
+export { GlowBrain } from './blocks/glow-brain';
 export {
   GlowUpcoming,
   GlowReminders,

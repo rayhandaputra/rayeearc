@@ -2,7 +2,7 @@
 set -euo pipefail
 
 APP_DIR="/home/rayhan/Workspaces/Project/rayeetech/rayeearc"
-BACKEND_DIR="${APP_DIR}/backend"
+BACKEND_DIR="/home/rayhan/Workspaces/Project/rayeetech/rayeearc-api-gateway"
 
 FE_START_PORT="${PORT:-3009}"
 FE_MAX_PORT=3029
@@ -77,7 +77,7 @@ cd "${BACKEND_DIR}"
 if [ ! -d "node_modules" ]; then
   bun install > "${API_LOG_FILE}" 2>&1
 fi
-PORT="${API_PORT}" bun run app.ts > "${API_LOG_FILE}" 2>&1 &
+PORT="${API_PORT}" bun run server.ts > "${API_LOG_FILE}" 2>&1 &
 API_PID=$!
 wait_for_http "${API_URL}/health" "${API_PID}"
 

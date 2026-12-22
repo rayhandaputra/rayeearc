@@ -15,6 +15,7 @@ const TAB_KEYS: Record<GlowTabId, GlowKey> = {
   fitness: 'nav.fitness',
   notebook: 'nav.notebook',
   money: 'nav.money',
+  brain: 'nav.brain',
 };
 
 function StoneStackMiniIcon() {

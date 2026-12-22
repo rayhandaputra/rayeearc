@@ -14,6 +14,7 @@ export const GLOW_TABS: GlowTabItem[] = [
   { id: 'fitness', label: 'Fitness' },
   { id: 'notebook', label: 'Notebook' },
   { id: 'money', label: 'Money' },
+  { id: 'brain', label: 'Brain' },
 ];
 
 export const WEEK_DAYS: WeekDayItem[] = [
