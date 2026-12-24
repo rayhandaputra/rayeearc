@@ -1,5 +1,6 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
 import { getApiBaseUrl } from '~/builder/api';
+import { ErrorCatch } from '~/builder/error-catch';
 
 async function forward(request: Request, splat: string) {
   const baseUrl = getApiBaseUrl();
@@ -11,24 +12,42 @@ async function forward(request: Request, splat: string) {
   }
 
   const url = new URL(request.url);
-  const target = `${baseUrl}/glow/${splat}${url.search}`;
+  const cleanSplat = splat.replace(/^\/+/, '');
+  const target = `${baseUrl}/glow/${cleanSplat}${url.search}`;
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
 
-  const res = await fetch(target, {
-    method: request.method,
-    headers: {
-      'Content-Type': request.headers.get('content-type') || 'application/json',
-    },
-    body: hasBody ? await request.text() : undefined,
-  });
+  try {
+    const res = await fetch(target, {
+      method: request.method,
+      headers: {
+        'Content-Type': request.headers.get('content-type') || 'application/json',
+        cookie: request.headers.get('cookie') ?? '',
+      },
+      body: hasBody ? await request.text() : undefined,
+    });
 
-  const text = await res.text();
-  return new Response(text, {
-    status: res.status,
-    headers: {
-      'Content-Type': res.headers.get('content-type') || 'application/json',
-    },
-  });
+    const text = await res.text();
+    if (res.status >= 500) {
+      void ErrorCatch({
+        error: new Error(`Upstream /glow/${cleanSplat} returned ${res.status}`),
+        code: res.status,
+        context: 'api.glow',
+        request,
+      });
+    }
+    return new Response(text, {
+      status: res.status,
+      headers: {
+        'Content-Type': res.headers.get('content-type') || 'application/json',
+      },
+    });
+  } catch (error) {
+    void ErrorCatch({ error, code: 502, context: 'api.glow', request });
+    return Response.json(
+      { status: 'error', error_message: 'Upstream glow API unavailable', data: null },
+      { status: 502 },
+    );
+  }
 }
 
 export const loader = ({ request, params }: LoaderFunctionArgs) =>

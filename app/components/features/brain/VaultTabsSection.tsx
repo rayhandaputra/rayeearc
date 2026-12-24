@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Archive, CheckCircle2, Inbox, PauseCircle, Target } from 'lucide-react';
+import { Link } from 'react-router';
+import { Archive, BookOpen, CheckCircle2, Inbox, PauseCircle, Target } from 'lucide-react';
 import type { BrainItem, ItemStatus } from '~/modules/brain/constant';
+import { readNotebookMetadata } from '~/modules/brain/notebook-sync';
 
 type VaultTab = 'inbox' | 'parked' | 'done';
 
@@ -83,13 +85,33 @@ export function VaultTabsSection({
         <ul className="divide-y divide-[#e6dfd7]/40">
           {currentItems.map((item) => {
             const isBusy = busyId === item.id;
+            const notebookMeta = readNotebookMetadata(item);
+            const notebookHref = notebookMeta
+              ? notebookMeta.notebookPageId
+                ? `/glow/notebook?pageId=${encodeURIComponent(notebookMeta.notebookPageId)}`
+                : `/glow/notebook?category=${encodeURIComponent(notebookMeta.notebookCategory)}`
+              : null;
+
             return (
               <li
                 key={item.id}
                 className="flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-1"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{item.title}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="truncate text-sm font-medium">{item.title}</p>
+                    {notebookMeta && (
+                      <span
+                        className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+                        style={{
+                          backgroundColor: 'var(--kn-amber-soft)',
+                          color: 'var(--kn-amber-text)',
+                        }}
+                      >
+                        {notebookMeta.progressPercent}%
+                      </span>
+                    )}
+                  </div>
                   <p
                     className={`text-[11px] capitalize ${
                       isDark ? 'text-[#8c817b]' : 'text-[#827772]'
@@ -101,6 +123,19 @@ export function VaultTabsSection({
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1.5">
+                  {notebookHref && (
+                    <Link
+                      to={notebookHref}
+                      className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-opacity hover:opacity-80"
+                      style={{
+                        borderColor: 'var(--pal-gray-300)',
+                        color: 'var(--pal-cyan-500)',
+                      }}
+                    >
+                      <BookOpen className="h-3 w-3" />
+                      Notebook
+                    </Link>
+                  )}
                   {activeTab !== 'done' && (
                     <button
                       type="button"

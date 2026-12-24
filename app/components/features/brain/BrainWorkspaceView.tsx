@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bot, RefreshCw } from 'lucide-react';
 import { brainApi } from '~/modules/brain/api';
 import type { BrainItem, ItemStatus } from '~/modules/brain/constant';
+import {
+  logProgressStatement,
+  toggleChildPageDone,
+} from '~/modules/brain/notebook-sync';
 import { useGlowStore } from '../glow/ui/glow-context';
 import { ActiveFocusSection } from './ActiveFocusSection';
 import { AgentCommandDrawer } from './AgentCommandDrawer';
@@ -77,21 +81,77 @@ export function BrainWorkspaceView() {
     }
   };
 
-  const activeItems = useMemo(
-    () => items.filter((i) => i.status === 'active'),
+  const childrenByParentId = useMemo(() => {
+    const map: Record<string, BrainItem[]> = {};
+    for (const item of items) {
+      if (!item.parentId) continue;
+      if (!map[item.parentId]) map[item.parentId] = [];
+      map[item.parentId].push(item);
+    }
+    return map;
+  }, [items]);
+
+  const handleLogProgress = async (
+    item: BrainItem,
+    statement?: string,
+    nextPercent?: number,
+  ) => {
+    setBusyId(item.id);
+    try {
+      const children = childrenByParentId[item.id] ?? [];
+      const updated = await logProgressStatement({
+        item,
+        statement,
+        nextPercent,
+        children,
+      });
+      setItems((prev) => prev.map((it) => (it.id === item.id ? updated : it)));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleToggleChildDone = async (child: BrainItem, parent: BrainItem) => {
+    setBusyId(child.id);
+    try {
+      const siblings = childrenByParentId[parent.id] ?? [];
+      const { updatedChild, updatedParent } = await toggleChildPageDone({
+        child,
+        parent,
+        siblings,
+      });
+      setItems((prev) =>
+        prev.map((it) => {
+          if (it.id === updatedChild.id) return updatedChild;
+          if (it.id === updatedParent.id) return updatedParent;
+          return it;
+        }),
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const topLevelItems = useMemo(
+    () => items.filter((i) => !i.parentId),
     [items],
+  );
+
+  const activeItems = useMemo(
+    () => topLevelItems.filter((i) => i.status === 'active'),
+    [topLevelItems],
   );
   const inboxItems = useMemo(
-    () => items.filter((i) => i.status === 'inbox'),
-    [items],
+    () => topLevelItems.filter((i) => i.status === 'inbox'),
+    [topLevelItems],
   );
   const parkedItems = useMemo(
-    () => items.filter((i) => i.status === 'parked'),
-    [items],
+    () => topLevelItems.filter((i) => i.status === 'parked'),
+    [topLevelItems],
   );
   const doneItems = useMemo(
-    () => items.filter((i) => i.status === 'done'),
-    [items],
+    () => topLevelItems.filter((i) => i.status === 'done'),
+    [topLevelItems],
   );
 
   return (
@@ -147,10 +207,13 @@ export function BrainWorkspaceView() {
 
       <ActiveFocusSection
         items={activeItems}
+        childrenByParentId={childrenByParentId}
         isDark={isDark}
         busyId={busyId}
         onChangeStatus={handleChangeStatus}
         onUpdateNextMicroStep={handleUpdateNextMicroStep}
+        onLogProgress={handleLogProgress}
+        onToggleChildDone={handleToggleChildDone}
       />
 
       <VaultTabsSection

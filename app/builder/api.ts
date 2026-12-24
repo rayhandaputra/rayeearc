@@ -1,3 +1,5 @@
+import { ErrorCatch } from './error-catch';
+
 // Server-only API client. Do not export from builder/index.ts.
 
 const mockOrders = [
@@ -12,7 +14,7 @@ type ApiEnvelope<T> = {
 };
 
 export const getApiBaseUrl = () =>
-  process.env.API_URL || process.env.API_BASE_URL || '';
+  (process.env.API_URL || process.env.API_BASE_URL || '').replace(/\/+$/, '');
 
 async function send<T>(
   request: Request,
@@ -45,6 +47,14 @@ async function send<T>(
   });
 
   if (!res.ok) {
+    if (res.status >= 500) {
+      void ErrorCatch({
+        error: new Error(`API ${method} ${path} failed with ${res.status} ${res.statusText}`),
+        code: res.status,
+        context: 'builder/api',
+        request,
+      });
+    }
     throw new Response(res.statusText, { status: res.status });
   }
 

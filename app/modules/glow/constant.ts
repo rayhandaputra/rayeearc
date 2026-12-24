@@ -14,6 +14,7 @@ export const GLOW_TABS: GlowTabItem[] = [
   { id: 'fitness', label: 'Fitness' },
   { id: 'notebook', label: 'Notebook' },
   { id: 'money', label: 'Money' },
+  { id: 'user', label: 'Users' },
   { id: 'brain', label: 'Brain' },
 ];
 
@@ -50,6 +51,7 @@ export const EMPTY_GLOW_PAYLOAD: GlowInitialPayload = {
   moneyExpenses: [],
   moneyBills: [],
   moneyIncomes: [],
+  moneyDashboard: null,
   fitnessItems: [],
   selfCareItems: [],
   schedule: [],

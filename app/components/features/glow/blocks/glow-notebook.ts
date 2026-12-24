@@ -4,6 +4,7 @@ import {
   GlowNotebookPage as PageView,
   GlowNotebookPages as PagesView,
   GlowNotebookPaper as PaperView,
+  GlowNotebookProgressBar as ProgressBarView,
   GlowNotebookToolbar as ToolbarView,
   GlowNotebookView,
 } from '../ui/glow-notebook';
@@ -46,4 +47,8 @@ export function GlowNotebookToolbar() {
 
 export function GlowNotebookPaper() {
   return block(() => createElement(PaperView));
+}
+
+export function GlowNotebookProgressBar() {
+  return block(() => createElement(ProgressBarView));
 }

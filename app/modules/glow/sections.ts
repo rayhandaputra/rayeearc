@@ -18,6 +18,7 @@ export const GlowHabits = () => Feature.GlowHabits();
 
 export const NotebookPages = () => Feature.GlowNotebookPages();
 export const NotebookToolbar = () => Feature.GlowNotebookToolbar();
+export const NotebookProgressBar = () => Feature.GlowNotebookProgressBar();
 export const NotebookPaper = () => Feature.GlowNotebookPaper();
 
 export const CalendarGrid = () => Feature.GlowCalendarGrid();

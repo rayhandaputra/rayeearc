@@ -69,7 +69,19 @@ export const brainApi = {
 
   updateItem: (
     id: string,
-    payload: Partial<Pick<BrainItem, 'status' | 'nextMicroStep' | 'title' | 'content'>>,
+    payload: Partial<
+      Pick<
+        BrainItem,
+        | 'status'
+        | 'nextMicroStep'
+        | 'title'
+        | 'content'
+        | 'parentId'
+        | 'tags'
+        | 'metadata'
+        | 'type'
+      >
+    >,
   ): Promise<BrainItem> =>
     requestJson<BrainItem>(`${BRAIN_PROXY_BASE}/items/${id}`, {
       method: 'PATCH',
@@ -81,4 +93,9 @@ export const brainApi = {
 
   updateNextMicroStep: (id: string, nextMicroStep: string | null): Promise<BrainItem> =>
     brainApi.updateItem(id, { nextMicroStep }),
+
+  deleteItem: (id: string): Promise<{ id: string; deleted: boolean }> =>
+    requestJson<{ id: string; deleted: boolean }>(`${BRAIN_PROXY_BASE}/items/${id}`, {
+      method: 'DELETE',
+    }),
 };

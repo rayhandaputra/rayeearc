@@ -58,6 +58,7 @@ interface GlowContextValue {
     id: string,
     patch: { category?: string; title?: string; content?: string; updatedAt?: string },
   ) => void;
+  reorderNotebookPage: (pageId: string, direction: 'up' | 'down') => void;
   addMoneyExpense: (
     amount: number,
     note: string,
@@ -603,6 +604,37 @@ export function GlowProvider({
         ),
       }));
       void glowApi.notebook.updatePage(id, patch);
+    },
+    reorderNotebookPage: (pageId, direction) => {
+      setState((prev) => {
+        const target = prev.notebookPages.find((p) => p.id === pageId);
+        if (!target) return prev;
+        const targetCat = (target.category?.trim() || 'General').toLowerCase();
+        const catIndices = prev.notebookPages
+          .map((p, idx) => ({ p, idx }))
+          .filter(({ p }) => (p.category?.trim() || 'General').toLowerCase() === targetCat);
+        const pos = catIndices.findIndex(({ p }) => p.id === pageId);
+        if (pos === -1) return prev;
+        const swapPos = direction === 'up' ? pos - 1 : pos + 1;
+        if (swapPos < 0 || swapPos >= catIndices.length) return prev;
+
+        const nextPages = [...prev.notebookPages];
+        const idxA = catIndices[pos].idx;
+        const idxB = catIndices[swapPos].idx;
+        [nextPages[idxA], nextPages[idxB]] = [nextPages[idxB], nextPages[idxA]];
+
+        try {
+          localStorage.setItem(
+            'glow-notebook-page-order',
+            JSON.stringify(nextPages.map((p) => p.id)),
+          );
+        } catch {
+          // ignore storage quota errors
+        }
+        void glowApi.notebook.reorderPages(nextPages.map((p) => p.id));
+
+        return { ...prev, notebookPages: nextPages };
+      });
     },
     addMoneyExpense: (amount, note, date, category) => {
       const tempId = `me-${Date.now()}`;

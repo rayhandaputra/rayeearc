@@ -1,9 +1,21 @@
-import { useState, type KeyboardEvent } from 'react';
-import { Check, Clock, Compass, PauseCircle, Pencil } from 'lucide-react';
+import { useState, type FormEvent, type KeyboardEvent } from 'react';
+import { Link } from 'react-router';
+import {
+  BookOpen,
+  Check,
+  CheckCircle2,
+  Circle,
+  Clock,
+  Compass,
+  PauseCircle,
+  Pencil,
+} from 'lucide-react';
 import type { BrainItem, ItemStatus } from '~/modules/brain/constant';
+import { readNotebookMetadata } from '~/modules/brain/notebook-sync';
 
 interface ActiveFocusSectionProps {
   items: BrainItem[];
+  childrenByParentId: Record<string, BrainItem[]>;
   isDark: boolean;
   busyId: string | null;
   onChangeStatus: (id: string, status: ItemStatus) => Promise<void>;
@@ -11,6 +23,12 @@ interface ActiveFocusSectionProps {
     id: string,
     nextMicroStep: string | null,
   ) => Promise<void>;
+  onLogProgress: (
+    item: BrainItem,
+    statement?: string,
+    nextPercent?: number,
+  ) => Promise<void>;
+  onToggleChildDone: (child: BrainItem, parent: BrainItem) => Promise<void>;
 }
 
 function formatTouchedAt(iso: string): string {
@@ -26,13 +44,17 @@ function formatTouchedAt(iso: string): string {
 
 export function ActiveFocusSection({
   items,
+  childrenByParentId,
   isDark,
   busyId,
   onChangeStatus,
   onUpdateNextMicroStep,
+  onLogProgress,
+  onToggleChildDone,
 }: ActiveFocusSectionProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftStep, setDraftStep] = useState('');
+  const [logDrafts, setLogDrafts] = useState<Record<string, string>>({});
 
   const startEdit = (item: BrainItem) => {
     setEditingId(item.id);
@@ -99,6 +121,21 @@ export function ActiveFocusSection({
           {items.map((item) => {
             const isBusy = busyId === item.id;
             const isEditing = editingId === item.id;
+            const notebookMeta = readNotebookMetadata(item);
+            const children = childrenByParentId[item.id] ?? [];
+            const notebookHref = notebookMeta
+              ? notebookMeta.notebookPageId
+                ? `/glow/notebook?pageId=${encodeURIComponent(notebookMeta.notebookPageId)}`
+                : `/glow/notebook?category=${encodeURIComponent(notebookMeta.notebookCategory)}`
+              : null;
+
+            const handleLogSubmit = async (e: FormEvent) => {
+              e.preventDefault();
+              const text = (logDrafts[item.id] ?? '').trim();
+              if (!text || isBusy) return;
+              setLogDrafts((prev) => ({ ...prev, [item.id]: '' }));
+              await onLogProgress(item, text);
+            };
 
             return (
               <article
@@ -111,19 +148,159 @@ export function ActiveFocusSection({
               >
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-semibold leading-snug">
-                      {item.title}
-                    </h3>
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium capitalize ${
-                        isDark
-                          ? 'bg-[#332c29] text-[#d9cfc7]'
-                          : 'bg-[#efe8e0] text-[#5e5450]'
-                      }`}
-                    >
-                      {item.type}
-                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-semibold leading-snug">
+                        {item.title}
+                      </h3>
+                      {notebookHref && (
+                        <Link
+                          to={notebookHref}
+                          className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium hover:underline"
+                          style={{ color: 'var(--pal-cyan-500)' }}
+                        >
+                          <BookOpen className="h-3 w-3" />
+                          <span>Buka di Notebook →</span>
+                        </Link>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {notebookMeta && (
+                        <span
+                          className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                          style={{
+                            backgroundColor: 'var(--kn-amber-soft)',
+                            color: 'var(--kn-amber-text)',
+                          }}
+                        >
+                          {notebookMeta.progressPercent}%
+                        </span>
+                      )}
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-medium capitalize ${
+                          isDark
+                            ? 'bg-[#332c29] text-[#d9cfc7]'
+                            : 'bg-[#efe8e0] text-[#5e5450]'
+                        }`}
+                      >
+                        {item.type}
+                      </span>
+                    </div>
                   </div>
+
+                  {notebookMeta && (
+                    <div className="space-y-2 pt-0.5">
+                      <div
+                        className="h-1.5 w-full overflow-hidden rounded-full"
+                        style={{
+                          backgroundColor: isDark
+                            ? 'var(--pal-slate-700)'
+                            : 'var(--glow-border-subtle)',
+                        }}
+                      >
+                        <div
+                          className="h-full rounded-full transition-all"
+                          style={{
+                            width: `${notebookMeta.progressPercent}%`,
+                            backgroundColor: 'var(--pal-cyan-500)',
+                          }}
+                        />
+                      </div>
+
+                      {children.length > 0 && (
+                        <ul className="space-y-1">
+                          {children.map((child) => {
+                            const childDone = child.status === 'done';
+                            const childMeta = readNotebookMetadata(child);
+                            return (
+                              <li
+                                key={child.id}
+                                className="flex items-center justify-between gap-2 text-xs"
+                              >
+                                <button
+                                  type="button"
+                                  disabled={busyId === child.id}
+                                  onClick={() => void onToggleChildDone(child, item)}
+                                  className="inline-flex min-w-0 items-center gap-1.5 text-left transition-opacity hover:opacity-80 disabled:opacity-50"
+                                >
+                                  {childDone ? (
+                                    <CheckCircle2
+                                      className="h-3.5 w-3.5 shrink-0"
+                                      style={{ color: 'var(--pal-cyan-500)' }}
+                                    />
+                                  ) : (
+                                    <Circle
+                                      className="h-3.5 w-3.5 shrink-0"
+                                      style={{ color: 'var(--pal-slate-400)' }}
+                                    />
+                                  )}
+                                  <span
+                                    className={`truncate ${
+                                      childDone ? 'line-through opacity-60' : ''
+                                    }`}
+                                  >
+                                    {child.title}
+                                  </span>
+                                </button>
+                                {childMeta?.notebookPageId && (
+                                  <Link
+                                    to={`/glow/notebook?pageId=${encodeURIComponent(childMeta.notebookPageId)}`}
+                                    className="shrink-0 text-[10px] opacity-65 hover:underline"
+                                  >
+                                    Buka
+                                  </Link>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+
+                      <form
+                        onSubmit={(e) => void handleLogSubmit(e)}
+                        className="flex gap-1.5 pt-1"
+                      >
+                        <input
+                          type="text"
+                          value={logDrafts[item.id] ?? ''}
+                          disabled={isBusy}
+                          onChange={(e) =>
+                            setLogDrafts((prev) => ({
+                              ...prev,
+                              [item.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Catat progress terakhir..."
+                          className="min-w-0 flex-1 rounded-lg border px-2 py-1 text-[11px] outline-none"
+                          style={{
+                            borderColor: isDark
+                              ? 'var(--pal-slate-700)'
+                              : 'var(--glow-border)',
+                            backgroundColor: isDark
+                              ? 'var(--pal-surface)'
+                              : 'var(--glow-well)',
+                            color: isDark
+                              ? 'var(--pal-foreground)'
+                              : 'var(--glow-text)',
+                          }}
+                        />
+                        <button
+                          type="submit"
+                          disabled={isBusy || !(logDrafts[item.id] ?? '').trim()}
+                          className="rounded-lg px-2.5 py-1 text-[11px] font-medium transition-opacity hover:opacity-90 disabled:opacity-45"
+                          style={{
+                            backgroundColor: isDark
+                              ? 'var(--pal-cyan-500)'
+                              : 'var(--glow-ink)',
+                            color: isDark
+                              ? 'var(--pal-slate-900)'
+                              : 'var(--glow-on-ink)',
+                          }}
+                        >
+                          Log
+                        </button>
+                      </form>
+                    </div>
+                  )}
 
                   {isEditing ? (
                     <input

@@ -30,9 +30,11 @@ export {
   GlowNotebookPage,
   GlowNotebookPages,
   GlowNotebookToolbar,
+  GlowNotebookProgressBar,
   GlowNotebookPaper,
 } from './blocks/glow-notebook';
 export { GlowMoney } from './blocks/glow-money';
+export { GlowUser } from './blocks/glow-user';
 export { GlowBrain } from './blocks/glow-brain';
 export {
   GlowUpcoming,

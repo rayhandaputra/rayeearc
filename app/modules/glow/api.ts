@@ -120,6 +120,8 @@ export const glowApi = {
       request<{ id: string }>('POST', '/notebook/pages', body),
     updatePage: (id: string, patch: { category?: string; title?: string; content?: string }) =>
       request('PATCH', `/notebook/pages/${id}`, patch),
+    reorderPages: (orderedIds: string[]) =>
+      request('PATCH', '/notebook/pages/reorder', { orderedIds }),
   },
 
   money: {
@@ -138,4 +140,230 @@ export const glowApi = {
     createIncome: (body: { source: string; amount: number; income_date: string }) =>
       request<{ id: string }>('POST', '/money/incomes', body),
   },
+};
+
+async function rootApiRequest<T>(
+  method: Method,
+  path: string,
+  body?: Record<string, unknown>,
+): Promise<{ data: T | null; error: string | null }> {
+  try {
+    const res = await fetch(`/api${path}`, {
+      method,
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const json = (await res.json()) as ApiEnvelope<T>;
+    if (!res.ok) {
+      return { data: null, error: json?.error_message || `Request failed (${res.status})` };
+    }
+    return { data: (json?.data ?? null) as T | null, error: null };
+  } catch {
+    return { data: null, error: 'Network error' };
+  }
+}
+
+export const moneyApi = {
+  login: (body: { email: string; password: string }) =>
+    rootApiRequest<import('~/components/features/glow/types').AuthSessionResponse>(
+      'POST',
+      '/auth/login',
+      body,
+    ),
+  logout: () => rootApiRequest('POST', '/auth/logout', {}),
+  getMe: () =>
+    rootApiRequest<import('~/components/features/glow/types').AuthSessionResponse>(
+      'GET',
+      '/auth/me',
+    ),
+  getDashboard: (
+    year: number,
+    month: number,
+    view: 'month' | 'week' = 'month',
+    scope: 'family' | 'person' = 'family',
+    userId?: string | null,
+  ) =>
+    rootApiRequest<import('~/components/features/glow/types').MoneyDashboardPayload>(
+      'GET',
+      `/dashboard?year=${year}&month=${month}&view=${view}&scope=${scope}${userId ? `&user_id=${userId}` : ''}`,
+    ),
+  transferInternalAllowance: (body: {
+    from_coa_id: string;
+    to_coa_id: string;
+    amount: number;
+    journal_date: string;
+    description?: string;
+    recorded_by_user_id?: string;
+  }) => rootApiRequest('POST', '/allowances/nafkah', body),
+  getSalaryTimeline: (from: string, to: string) =>
+    rootApiRequest<import('~/components/features/glow/types').SalaryTimelineResponse>(
+      'GET',
+      `/salary/timeline?from=${from}&to=${to}`,
+    ),
+  upsertSalarySchedule: (body: { effective_from: string; amount: number }) =>
+    rootApiRequest<{ schedules: Array<{ effective_from: string; amount: number }> }>(
+      'POST',
+      '/salary/schedules',
+      body,
+    ),
+  confirmSalary: (body: {
+    year: number;
+    month: number;
+    amount?: number;
+    received_date?: string;
+    wallet_coa_id?: string;
+  }) => rootApiRequest('POST', '/salary/confirm', body),
+  createExpense: (body: {
+    coa_id: string;
+    wallet_coa_id: string;
+    gross_amount: number;
+    discount_amount: number;
+    expense_date: string;
+    note?: string;
+    recorded_by?: 'Suami' | 'Istri';
+  }) => rootApiRequest<{ journal_id: string }>('POST', '/transactions/expense', body),
+  createIncome: (body: {
+    coa_id: string;
+    wallet_coa_id: string;
+    amount: number;
+    income_date: string;
+    note?: string;
+    recorded_by?: 'Suami' | 'Istri';
+  }) => rootApiRequest<{ journal_id: string }>('POST', '/transactions/income', body),
+  getBills: (status: 'unpaid' | 'paid') =>
+    rootApiRequest<import('~/components/features/glow/types').GroupedBillsResponse>(
+      'GET',
+      `/bills?status=${status}`,
+    ),
+  createBill: (body: {
+    kind?: 'RECURRING_BILL' | 'INSTALLMENT';
+    title: string;
+    amount?: number;
+    due_date?: string;
+    input_mode?: 'PER_MONTH' | 'TOTAL';
+    monthly_amount?: number;
+    total_amount?: number;
+    remaining_months?: number;
+    start_period?: string;
+    end_period?: string;
+    due_day?: number;
+    coa_id?: string | null;
+  }) => rootApiRequest('POST', '/bills', body),
+  updateBill: (
+    id: string,
+    patch: {
+      title?: string;
+      amount?: number;
+      due_date?: string;
+      monthly_amount?: number;
+      remaining_months?: number;
+      start_period?: string;
+      end_period?: string;
+      due_day?: number;
+      coa_id?: string | null;
+    },
+  ) => rootApiRequest('PATCH', `/bills/${encodeURIComponent(id)}`, patch),
+  deleteBill: (id: string) => rootApiRequest('DELETE', `/bills/${encodeURIComponent(id)}`),
+  payBill: (body: {
+    bill_or_installment_id?: string;
+    bill_id?: string;
+    type?: 'DEBT_INSTALLMENT' | 'BILL_PAYMENT' | 'CC_ROLLOVER';
+    period_key?: string;
+    amount?: number;
+    source_coa_id?: string;
+    wallet_coa_id?: string;
+    fee_amount?: number;
+    fee_paid_from?: 'LIMIT' | 'BANK';
+    paid_date: string;
+    description?: string;
+    recorded_by?: 'Suami' | 'Istri';
+  }) => rootApiRequest('POST', '/bills/pay', body),
+  transferSavings: (body: {
+    from_coa_id: string;
+    to_coa_id: string;
+    amount: number;
+    journal_date: string;
+    description?: string;
+    recorded_by?: 'Suami' | 'Istri';
+  }) => rootApiRequest('POST', '/savings/transfer', body),
+  borrowFromSavings: (body: {
+    title: string;
+    amount: number;
+    tenor: number;
+    loan_date: string;
+    target_coa_id: string;
+    recorded_by?: 'Suami' | 'Istri';
+  }) => rootApiRequest('POST', '/debts/borrow-savings', body),
+  payInstallment: (body: {
+    loan_journal_id: string;
+    period_key: string;
+    wallet_coa_id: string;
+    paid_date: string;
+    recorded_by?: 'Suami' | 'Istri';
+  }) => rootApiRequest('POST', '/debts/pay-installment', body),
+  executeCcRollover: (body: {
+    principal_amount: number;
+    fee_amount: number;
+    fee_paid_from: 'LIMIT' | 'BANK';
+    wallet_coa_id: string;
+    rollover_date: string;
+    note?: string;
+    recorded_by?: 'Suami' | 'Istri';
+  }) => rootApiRequest('POST', '/credit-cards/rollover', body),
+  getCategories: (params: { type?: 'EXPENSE' | 'INCOME' | 'ASSET'; year: number; month: number }) =>
+    rootApiRequest<import('~/components/features/glow/types').CategoryBudgetItem[]>(
+      'GET',
+      `/categories?${params.type ? `type=${params.type}&` : ''}year=${params.year}&month=${params.month}&flat=true`,
+    ),
+  createCategory: (body: {
+    name: string;
+    type: 'EXPENSE' | 'INCOME' | 'ASSET';
+    parent_id?: string | null;
+    monthly_budget?: number;
+    color_hex?: string;
+    fund_holder_user_id?: string | null;
+    is_family_budget?: boolean;
+  }) => rootApiRequest('POST', '/categories', body),
+  updateCategory: (
+    id: string,
+    patch: {
+      name?: string;
+      parent_id?: string | null;
+      monthly_budget?: number;
+      color_hex?: string;
+      sort_order?: number;
+      is_active?: boolean;
+      fund_holder_user_id?: string | null;
+      is_family_budget?: boolean;
+    },
+  ) => rootApiRequest('PATCH', `/categories/${id}`, patch),
+  deleteCategory: (id: string) => rootApiRequest('DELETE', `/categories/${id}`),
+  getUsers: (familyCode = 'FAM_RAYHAN') =>
+    rootApiRequest<import('~/components/features/glow/types').FamilyUsersResponse>(
+      'GET',
+      `/users?family_code=${encodeURIComponent(familyCode)}`,
+    ),
+  createUser: (body: {
+    email: string;
+    password: string;
+    name: string;
+    member_label: string;
+    family_code: string;
+    is_family_admin: boolean;
+    tv_pin?: string | null;
+  }) => rootApiRequest('POST', '/users', body),
+  updateUser: (
+    id: string,
+    patch: {
+      name?: string;
+      member_label?: string;
+      email?: string;
+      password?: string;
+      is_family_admin?: boolean;
+      tv_pin?: string | null;
+    },
+  ) => rootApiRequest('PATCH', `/users/${id}`, patch),
+  deleteUser: (id: string) => rootApiRequest('DELETE', `/users/${id}`),
+  assignUserCoas: (userId: string, coaIds: string[]) =>
+    rootApiRequest('PUT', `/users/${userId}/coas`, { coa_ids: coaIds }),
 };

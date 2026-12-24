@@ -1,5 +1,6 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
 import { getApiBaseUrl } from '~/builder/api';
+import { ErrorCatch } from '~/builder/error-catch';
 
 interface IncomingUIMessage {
   role?: 'user' | 'assistant' | 'system';
@@ -61,27 +62,44 @@ async function forward(request: Request, splat: string) {
         : raw;
   }
 
-  const res = await fetch(target, {
-    method: request.method,
-    headers: {
-      'Content-Type': request.headers.get('content-type') || 'application/json',
-      cookie: request.headers.get('cookie') ?? '',
-    },
-    body: bodyText,
-  });
+  try {
+    const res = await fetch(target, {
+      method: request.method,
+      headers: {
+        'Content-Type': request.headers.get('content-type') || 'application/json',
+        cookie: request.headers.get('cookie') ?? '',
+      },
+      body: bodyText,
+    });
 
-  const headers = new Headers();
-  const contentType = res.headers.get('content-type');
-  if (contentType) headers.set('Content-Type', contentType);
-  const streamHeader = res.headers.get('x-vercel-ai-ui-message-stream');
-  if (streamHeader) headers.set('x-vercel-ai-ui-message-stream', streamHeader);
-  const cacheControl = res.headers.get('cache-control');
-  if (cacheControl) headers.set('Cache-Control', cacheControl);
+    if (res.status >= 500) {
+      void ErrorCatch({
+        error: new Error(`Upstream /${cleanSplat} returned ${res.status}`),
+        code: res.status,
+        context: 'api.brain',
+        request,
+      });
+    }
 
-  return new Response(res.body, {
-    status: res.status,
-    headers,
-  });
+    const headers = new Headers();
+    const contentType = res.headers.get('content-type');
+    if (contentType) headers.set('Content-Type', contentType);
+    const streamHeader = res.headers.get('x-vercel-ai-ui-message-stream');
+    if (streamHeader) headers.set('x-vercel-ai-ui-message-stream', streamHeader);
+    const cacheControl = res.headers.get('cache-control');
+    if (cacheControl) headers.set('Cache-Control', cacheControl);
+
+    return new Response(res.body, {
+      status: res.status,
+      headers,
+    });
+  } catch (error) {
+    void ErrorCatch({ error, code: 502, context: 'api.brain', request });
+    return Response.json(
+      { status: 'error', error_message: 'Upstream brain API unavailable', data: null },
+      { status: 502 },
+    );
+  }
 }
 
 export const loader = ({ request, params }: LoaderFunctionArgs) =>
