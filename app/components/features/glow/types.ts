@@ -399,7 +399,7 @@ export interface MoneyDashboardPayload {
     end_date?: string;
     cycle_label?: string;
   };
-  formula?: MoneyFormulaMetrics;
+  formula?: MoneyFormulaMetrics | null;
   scope?: {
     mode: 'family' | 'person';
     user_id: string | null;
@@ -421,7 +421,7 @@ export interface MoneyDashboardPayload {
     planned_bills_and_installments: number;
     planned_savings_allocation: number;
     projected_net_surplus: number;
-  };
+  } | null;
   salary: {
     period_key: string;
     status: 'PROJECTED' | 'POSTED' | 'PRE_RECORDING';

@@ -461,6 +461,16 @@ export function GlowMoneyView() {
 
       {/* Upgraded Hero Section */}
       <section className="rounded-[24px] border border-[#e5ded6] bg-[#f7f4f1] p-5 shadow-[0_2px_10px_rgba(40,28,29,0.03)]">
+        {salary?.status === 'PRE_RECORDING' ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-[#e5ded6] bg-[#faf8f5] px-6 py-8 text-center">
+            <p className="text-[15px] font-semibold text-[#2b1e20]">
+              {salary?.label ?? 'Sebelum mulai pencatatan'}
+            </p>
+            <p className="mt-1 text-[12px] text-[#8b817c]">
+              Pencatatan keuangan keluarga dimulai pada siklus 28 Des 2026 - 27 Jan 2027.
+            </p>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[260px_1fr]">
           <div className="flex flex-col justify-between gap-3 border-b border-[#e5ded6] pb-4 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-5">
             <div>
@@ -612,6 +622,7 @@ export function GlowMoneyView() {
             )}
           </div>
         </div>
+        )}
       </section>
 
       {/* Ringkasan Pengelola Keluarga (tampil hanya di Tab Keluarga) */}
@@ -1231,6 +1242,12 @@ export function GlowMoneyView() {
 
             {salary && (
               <div className="mt-3 rounded-2xl border border-[#e5ded6] bg-[#faf8f5] p-3.5">
+                {salary.status === 'PRE_RECORDING' ? (
+                  <div className="rounded-xl border border-[#e5ded6] bg-white px-3 py-3 text-center text-[12px] font-medium text-[#6c625f]">
+                    {salary.label ?? 'Sebelum mulai pencatatan'}
+                  </div>
+                ) : (
+                  <>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[12px] font-medium text-[#6c625f]">
                     Pendapatan Tetap ({salary.status === 'POSTED' ? 'Tercatat' : 'Proyeksi'})
@@ -1264,12 +1281,6 @@ export function GlowMoneyView() {
                     {idr(dashboard?.projection?.projected_net_surplus ?? 0)}
                   </strong>
                 </div>
-
-                {salary.status === 'PRE_RECORDING' && (
-                  <div className="mt-3 rounded-xl border border-[#e5ded6] bg-[#faf8f5] px-3 py-2 text-center text-[12px] font-medium text-[#6c625f]">
-                    {salary.label ?? 'Sebelum mulai pencatatan'}
-                  </div>
-                )}
 
                 {salary.status === 'PROJECTED' && !confirmingSalary && (
                   <button
@@ -1322,6 +1333,8 @@ export function GlowMoneyView() {
                       </button>
                     </div>
                   </form>
+                )}
+                  </>
                 )}
               </div>
             )}
