@@ -34,6 +34,12 @@ export function EditBillModal({
   const cleanTitle = item?.title.replace(/\s*\(\d+\/\d+\)$/, '') ?? '';
   const [title, setTitle] = useState(cleanTitle);
   const [amountInput, setAmountInput] = useState(item ? String(item.amount) : '');
+  const [principalInput, setPrincipalInput] = useState(
+    item?.principal_per_month != null ? String(item.principal_per_month) : '',
+  );
+  const [interestInput, setInterestInput] = useState(
+    item?.interest_per_month != null ? String(item.interest_per_month) : '',
+  );
   const [dueDate, setDueDate] = useState(item?.due_date ?? '');
   const [startPeriod, setStartPeriod] = useState(item?.start_period ?? item?.period_key ?? '');
   const [remainingMonths, setRemainingMonths] = useState(item?.tenor ?? 1);
@@ -48,7 +54,10 @@ export function EditBillModal({
   if (!item) return null;
 
   const isInstallment = item.kind === 'INSTALLMENT';
-  const parsedAmount = parseIdrInt(amountInput);
+  const parsedPrincipal = parseIdrInt(principalInput);
+  const parsedInterest = parseIdrInt(interestInput);
+  const hasSplitInput = principalInput.trim() !== '' || interestInput.trim() !== '';
+  const parsedAmount = hasSplitInput ? parsedPrincipal + parsedInterest : parseIdrInt(amountInput);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,6 +71,9 @@ export function EditBillModal({
       ? await moneyApi.updateBill(targetId, {
           title: title.trim(),
           monthly_amount: parsedAmount,
+          ...(hasSplitInput
+            ? { principal_per_month: parsedPrincipal, interest_per_month: parsedInterest }
+            : {}),
           remaining_months: remainingMonths,
           start_period: startPeriod,
           end_period: endPeriod,
@@ -127,13 +139,44 @@ export function EditBillModal({
             <>
               <div className="grid grid-cols-2 gap-2.5">
                 <label className="flex flex-col gap-1 text-[12px] font-medium text-[#4a413e]">
+                  Pokok / Bulan (Rp)
+                  <input
+                    type="text"
+                    value={principalInput}
+                    onChange={(e) => {
+                      setPrincipalInput(e.target.value);
+                      const sum = parseIdrInt(e.target.value) + parseIdrInt(interestInput);
+                      if (sum > 0) setAmountInput(String(sum));
+                    }}
+                    placeholder="mis. 300000"
+                    className="rounded-xl border border-[#dfd7cf] bg-white px-3 py-2 text-[12.5px] tabular-nums text-[#2b1e20] outline-none focus:border-[#281c1d]"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-[12px] font-medium text-[#4a413e]">
+                  Bunga / Bulan (Rp)
+                  <input
+                    type="text"
+                    value={interestInput}
+                    onChange={(e) => {
+                      setInterestInput(e.target.value);
+                      const sum = parseIdrInt(principalInput) + parseIdrInt(e.target.value);
+                      if (sum > 0) setAmountInput(String(sum));
+                    }}
+                    placeholder="mis. 72133"
+                    className="rounded-xl border border-[#dfd7cf] bg-white px-3 py-2 text-[12.5px] tabular-nums text-[#2b1e20] outline-none focus:border-[#281c1d]"
+                  />
+                </label>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <label className="flex flex-col gap-1 text-[12px] font-medium text-[#4a413e]">
                   Cicilan / Bulan (Rp)
                   <input
                     type="text"
-                    value={amountInput}
+                    value={hasSplitInput ? String(parsedAmount) : amountInput}
                     onChange={(e) => setAmountInput(e.target.value)}
+                    disabled={hasSplitInput}
                     required
-                    className="rounded-xl border border-[#dfd7cf] bg-white px-3 py-2 text-[12.5px] tabular-nums text-[#2b1e20] outline-none focus:border-[#281c1d]"
+                    className="rounded-xl border border-[#dfd7cf] bg-white px-3 py-2 text-[12.5px] tabular-nums text-[#2b1e20] outline-none focus:border-[#281c1d] disabled:bg-[#f3efe9]"
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-[12px] font-medium text-[#4a413e]">

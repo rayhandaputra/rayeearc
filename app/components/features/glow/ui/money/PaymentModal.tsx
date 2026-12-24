@@ -22,6 +22,12 @@ export function PaymentModal({
   const todayIso = new Date().toISOString().slice(0, 10);
 
   const [amountInput, setAmountInput] = useState(item ? String(item.amount) : '');
+  const [principalInput, setPrincipalInput] = useState(
+    item?.principal_per_month != null ? String(item.principal_per_month) : '',
+  );
+  const [interestInput, setInterestInput] = useState(
+    item?.interest_per_month != null ? String(item.interest_per_month) : '',
+  );
   const [sourceCoaId, setSourceCoaId] = useState(assetCoas[0]?.id ?? 'coa_01');
   const [paidDate, setPaidDate] = useState(todayIso);
   const [feeInput, setFeeInput] = useState('');
@@ -32,12 +38,28 @@ export function PaymentModal({
   if (!item) return null;
 
   const isCreditCard = sourceCoaId === 'coa_08';
-  const parsedAmount = parseIdrInt(amountInput) || item.amount;
+  const isExternalInstallment =
+    item.kind === 'INSTALLMENT' && item.installment_kind !== 'INTERNAL_DEBT';
+  const needsSplitInput =
+    isExternalInstallment &&
+    item.principal_per_month == null &&
+    item.interest_per_month == null;
+  const parsedPrincipal = parseIdrInt(principalInput);
+  const parsedInterest = parseIdrInt(interestInput);
+  const hasSplitValues = principalInput.trim() !== '' || interestInput.trim() !== '';
+  const parsedAmount =
+    isExternalInstallment && hasSplitValues
+      ? parsedPrincipal + parsedInterest
+      : parseIdrInt(amountInput) || item.amount;
   const parsedFee = isCreditCard ? parseIdrInt(feeInput) : 0;
 
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (parsedAmount <= 0) return;
+    if (needsSplitInput && principalInput.trim() === '') {
+      setErrorMsg('Rincian pokok dan bunga wajib diisi sebelum membayar.');
+      return;
+    }
 
     setSubmitting(true);
     setErrorMsg(null);
@@ -51,6 +73,9 @@ export function PaymentModal({
       type: paymentType,
       period_key: item.period_key,
       amount: parsedAmount,
+      ...(isExternalInstallment && hasSplitValues
+        ? { principal_amount: parsedPrincipal, interest_amount: parsedInterest }
+        : {}),
       source_coa_id: sourceCoaId,
       fee_amount: parsedFee,
       fee_paid_from: feePaidFrom,
@@ -92,12 +117,57 @@ export function PaymentModal({
             </div>
           )}
 
+          {isExternalInstallment && (
+            <div className="rounded-2xl border border-[#e5ded6] bg-white p-3">
+              <p className="text-[11.5px] font-semibold text-[#2b1e20]">
+                Rincian Pokok &amp; Bunga Cicilan
+              </p>
+              {needsSplitInput && (
+                <p className="mt-0.5 text-[11px] text-amber-700">
+                  Belum diisi. Masukkan nominal pokok &amp; bunga (tidak otomatis dianggap pokok semua).
+                </p>
+              )}
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <label className="flex flex-col gap-1 text-[11px] font-medium text-[#4a413e]">
+                  Pokok (Rp)
+                  <input
+                    type="text"
+                    value={principalInput}
+                    onChange={(e) => {
+                      setPrincipalInput(e.target.value);
+                      const sum = parseIdrInt(e.target.value) + parseIdrInt(interestInput);
+                      if (sum > 0) setAmountInput(String(sum));
+                    }}
+                    placeholder="mis. 300000"
+                    required={needsSplitInput}
+                    className="rounded-xl border border-[#dfd7cf] bg-[#faf8f5] px-2.5 py-1.5 text-[12px] tabular-nums text-[#2b1e20] outline-none"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-[11px] font-medium text-[#4a413e]">
+                  Bunga / Admin (Rp)
+                  <input
+                    type="text"
+                    value={interestInput}
+                    onChange={(e) => {
+                      setInterestInput(e.target.value);
+                      const sum = parseIdrInt(principalInput) + parseIdrInt(e.target.value);
+                      if (sum > 0) setAmountInput(String(sum));
+                    }}
+                    placeholder="mis. 72133"
+                    required={needsSplitInput}
+                    className="rounded-xl border border-[#dfd7cf] bg-[#faf8f5] px-2.5 py-1.5 text-[12px] tabular-nums text-[#2b1e20] outline-none"
+                  />
+                </label>
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-2.5">
             <label className="flex flex-col gap-1 text-[12px] font-medium text-[#4a413e]">
               Nominal (Rp)
               <input
                 type="text"
-                value={amountInput}
+                value={isExternalInstallment && hasSplitValues ? String(parsedAmount) : amountInput}
                 onChange={(e) => setAmountInput(e.target.value)}
                 required
                 className="rounded-xl border border-[#dfd7cf] bg-white px-3 py-2 text-[12.5px] tabular-nums text-[#2b1e20] outline-none focus:border-[#281c1d]"
@@ -172,7 +242,7 @@ export function PaymentModal({
             </button>
             <button
               type="submit"
-              disabled={submitting || parsedAmount <= 0}
+              disabled={submitting || parsedAmount <= 0 || (needsSplitInput && principalInput.trim() === '')}
               className="rounded-xl bg-[#281c1d] px-5 py-2 text-[12.5px] font-semibold text-[#fffcfa] disabled:opacity-50"
             >
               {submitting ? 'Memproses...' : `Bayar ${idr(parsedAmount)}`}

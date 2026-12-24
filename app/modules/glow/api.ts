@@ -242,6 +242,8 @@ export const moneyApi = {
     due_date?: string;
     input_mode?: 'PER_MONTH' | 'TOTAL';
     monthly_amount?: number;
+    principal_per_month?: number;
+    interest_per_month?: number;
     total_amount?: number;
     remaining_months?: number;
     start_period?: string;
@@ -256,6 +258,8 @@ export const moneyApi = {
       amount?: number;
       due_date?: string;
       monthly_amount?: number;
+      principal_per_month?: number;
+      interest_per_month?: number;
       remaining_months?: number;
       start_period?: string;
       end_period?: string;
@@ -270,6 +274,8 @@ export const moneyApi = {
     type?: 'DEBT_INSTALLMENT' | 'BILL_PAYMENT' | 'CC_ROLLOVER';
     period_key?: string;
     amount?: number;
+    principal_amount?: number;
+    interest_amount?: number;
     source_coa_id?: string;
     wallet_coa_id?: string;
     fee_amount?: number;
@@ -366,4 +372,19 @@ export const moneyApi = {
   deleteUser: (id: string) => rootApiRequest('DELETE', `/users/${id}`),
   assignUserCoas: (userId: string, coaIds: string[]) =>
     rootApiRequest('PUT', `/users/${userId}/coas`, { coa_ids: coaIds }),
+  getOpeningBalancePreview: (cutoffDate = '2026-12-28') =>
+    rootApiRequest<import('~/components/features/glow/types').OpeningBalancePreview>(
+      'GET',
+      `/opening-balance/preview?cutoff_date=${encodeURIComponent(cutoffDate)}`,
+    ),
+  postOpeningBalance: (body: {
+    cutoff_date: string;
+    repost?: boolean;
+    items: Array<{ coa_id: string; balance: number }>;
+  }) =>
+    rootApiRequest<import('~/components/features/glow/types').OpeningBalancePostResponse>(
+      'POST',
+      '/opening-balance/post',
+      body,
+    ),
 };

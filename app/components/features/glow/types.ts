@@ -331,9 +331,12 @@ export interface HotMoneySummary {
 export interface ActiveBillOrInstallment {
   id: string;
   kind: 'BILL' | 'INSTALLMENT';
+  installment_kind?: 'INTERNAL_DEBT' | 'EXTERNAL_INSTALLMENT';
   payment_type?: 'BILL_PAYMENT' | 'DEBT_INSTALLMENT';
   title: string;
   amount: number;
+  principal_per_month?: number | null;
+  interest_per_month?: number | null;
   due_date: string;
   period_key: string;
   status: 'unpaid' | 'paid';
@@ -345,13 +348,58 @@ export interface ActiveBillOrInstallment {
   due_day?: number;
 }
 
+export interface OpeningBalanceAccountItem {
+  id: string;
+  code: string;
+  name: string;
+  type: 'ASSET' | 'LIABILITY';
+  is_spendable_cash: boolean;
+  balance: number;
+}
+
+export interface OpeningBalancePreview {
+  cutoff_date: string;
+  note: string;
+  active_opening_journal_id: string | null;
+  accounts: OpeningBalanceAccountItem[];
+}
+
+export interface OpeningBalancePostResponse {
+  journal_id: string;
+  cutoff_date: string;
+  total_assets: number;
+  total_liabilities: number;
+  equity: number;
+}
+
+export interface MoneyFormulaMetrics {
+  kas_dan_bank: number;
+  tabungan: number;
+  tagihan_belum_dibayar: number;
+  sisa_anggaran: number;
+  dana_kantong: number;
+  utang_cc_belum_lunas: number;
+  pemasukan_belum_diterima: number;
+  dana_aman: number;
+  proyeksi_sisa: number;
+  total_aset: number;
+  total_liabilitas: number;
+  kekayaan_bersih: number;
+  total_pos_bersama: number;
+  dana_aman_sebelum_pos_bersama?: number;
+}
+
 export interface MoneyDashboardPayload {
   period: {
     year: number;
     month: number;
     period_key: string;
     view: 'month' | 'week';
+    start_date?: string;
+    end_date?: string;
+    cycle_label?: string;
   };
+  formula?: MoneyFormulaMetrics;
   scope?: {
     mode: 'family' | 'person';
     user_id: string | null;
@@ -376,11 +424,12 @@ export interface MoneyDashboardPayload {
   };
   salary: {
     period_key: string;
-    status: 'PROJECTED' | 'POSTED';
+    status: 'PROJECTED' | 'POSTED' | 'PRE_RECORDING';
     amount: number;
     payday: number;
     delta_from_prev_year: number;
     journal_id: string | null;
+    label?: string;
   };
   summary: MoneySummary;
   hot_money: HotMoneySummary;

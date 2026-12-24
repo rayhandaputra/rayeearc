@@ -20,6 +20,7 @@ import { CategoriesDrawer } from './money/CategoriesDrawer';
 import { DebtAndCcDrawer } from './money/DebtAndCcDrawer';
 import { EditBillModal } from './money/EditBillModal';
 import { formatDateShort, idr, parseIdrInt } from './money/format';
+import { OpeningBalanceModal } from './money/OpeningBalanceModal';
 import { PaymentModal } from './money/PaymentModal';
 import { SalaryTimelineDrawer } from './money/SalaryTimelineDrawer';
 
@@ -66,6 +67,7 @@ export function GlowMoneyView() {
   const [categoriesDrawerOpen, setCategoriesDrawerOpen] = useState(false);
   const [salaryDrawerOpen, setSalaryDrawerOpen] = useState(false);
   const [debtCcDrawerOpen, setDebtCcDrawerOpen] = useState(false);
+  const [openingBalanceModalOpen, setOpeningBalanceModalOpen] = useState(false);
   const [showCreditCardSection, setShowCreditCardSection] = useState(false);
   const [payingItem, setPayingItem] = useState<ActiveBillOrInstallment | null>(null);
   const [editingBillItem, setEditingBillItem] = useState<ActiveBillOrInstallment | null>(null);
@@ -109,10 +111,11 @@ export function GlowMoneyView() {
   const [salaryConfirmDate, setSalaryConfirmDate] = useState(toGlowDateKey(GLOW_TODAY));
   const [submittingSalary, setSubmittingSalary] = useState(false);
 
-  const viewMonth = useMemo(
-    () => new Date(GLOW_TODAY.getFullYear(), GLOW_TODAY.getMonth() + monthOffset, 1),
-    [monthOffset],
-  );
+  const viewMonth = useMemo(() => {
+    const baseMonth =
+      GLOW_TODAY.getDate() < 28 ? GLOW_TODAY.getMonth() - 1 : GLOW_TODAY.getMonth();
+    return new Date(GLOW_TODAY.getFullYear(), baseMonth + monthOffset, 1);
+  }, [monthOffset]);
   const targetYear = viewMonth.getFullYear();
   const targetMonth = viewMonth.getMonth() + 1;
 
@@ -361,7 +364,7 @@ export function GlowMoneyView() {
             <ChevronLeft className="h-4 w-4" />
           </button>
           <span className="text-[18px] font-semibold text-[#2b1e20]">
-            {formatDate(viewMonth, { month: 'long', year: 'numeric' })}
+            {dashboard?.period?.cycle_label ?? formatDate(viewMonth, { month: 'long', year: 'numeric' })}
           </span>
           <button
             type="button"
@@ -424,6 +427,13 @@ export function GlowMoneyView() {
             {authUser ? 'Ganti Akun' : 'Masuk Portal'}
           </a>
 
+          <button
+            type="button"
+            onClick={() => setOpeningBalanceModalOpen(true)}
+            className="flex items-center gap-1.5 rounded-full border border-[#e3dcd5] bg-[#faf8f5] px-3.5 py-1.5 text-[12px] font-medium text-[#2b1e20] hover:bg-[#efeae4]"
+          >
+            Saldo Awal
+          </button>
           <button
             type="button"
             onClick={() => setCategoriesDrawerOpen(true)}
@@ -1255,6 +1265,12 @@ export function GlowMoneyView() {
                   </strong>
                 </div>
 
+                {salary.status === 'PRE_RECORDING' && (
+                  <div className="mt-3 rounded-xl border border-[#e5ded6] bg-[#faf8f5] px-3 py-2 text-center text-[12px] font-medium text-[#6c625f]">
+                    {salary.label ?? 'Sebelum mulai pencatatan'}
+                  </div>
+                )}
+
                 {salary.status === 'PROJECTED' && !confirmingSalary && (
                   <button
                     type="button"
@@ -1412,6 +1428,11 @@ export function GlowMoneyView() {
         savingsBalance={summary.total_savings_balance}
         recordedBy={recordedBy}
         onChanged={() => void refreshDashboard()}
+      />
+      <OpeningBalanceModal
+        open={openingBalanceModalOpen}
+        onClose={() => setOpeningBalanceModalOpen(false)}
+        onSaved={() => void refreshDashboard()}
       />
       <PaymentModal
         key={payingItem?.id ?? 'closed'}
