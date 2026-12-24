@@ -445,6 +445,16 @@ export interface MoneyDashboardPayload {
     amount: number;
     category_name: string;
   }>;
+  planned_transfers?: Array<{
+    id: string;
+    title: string;
+    source_coa_id: string;
+    target_coa_id: string;
+    target_coa_name: string;
+    amount: number;
+    transferred_amount: number;
+    status: 'sudah ditransfer' | 'belum ditransfer';
+  }>;
   coas: CoaOption[];
 }
 

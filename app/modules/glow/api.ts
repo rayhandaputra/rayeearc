@@ -387,4 +387,10 @@ export const moneyApi = {
       '/opening-balance/post',
       body,
     ),
+  executePlannedTransfer: (body: {
+    plan_id: string;
+    period_key: string;
+    transfer_date: string;
+    recorded_by?: 'Suami' | 'Istri';
+  }) => rootApiRequest('POST', '/transfers/execute', body),
 };

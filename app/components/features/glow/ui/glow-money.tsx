@@ -110,6 +110,7 @@ export function GlowMoneyView() {
   const [salaryConfirmAmount, setSalaryConfirmAmount] = useState('');
   const [salaryConfirmDate, setSalaryConfirmDate] = useState(toGlowDateKey(GLOW_TODAY));
   const [submittingSalary, setSubmittingSalary] = useState(false);
+  const [executingTransferId, setExecutingTransferId] = useState<string | null>(null);
 
   const viewMonth = useMemo(() => {
     const baseMonth =
@@ -761,7 +762,9 @@ export function GlowMoneyView() {
               </select>
 
               <div className="flex flex-wrap items-center gap-1.5">
-                {expenseCoas.map((c, idx) => {
+                {expenseCoas
+                  .filter((c) => c.id !== 'coa_12')
+                  .map((c, idx) => {
                   const active = expenseCoaId === c.id;
                   const dotColor = c.color_hex || CATEGORY_COLORS[idx % CATEGORY_COLORS.length];
                   return (
@@ -1281,6 +1284,65 @@ export function GlowMoneyView() {
                     {idr(dashboard?.projection?.projected_net_surplus ?? 0)}
                   </strong>
                 </div>
+
+                {(dashboard?.planned_transfers?.length ?? 0) > 0 && (
+                  <div className="mt-2.5 space-y-1.5 border-t border-[#ede7e0] pt-2.5">
+                    <p className="text-[10.5px] font-semibold uppercase tracking-wide text-[#8b817c]">
+                      Rencana Transfer Internal
+                    </p>
+                    {(dashboard?.planned_transfers ?? []).map((pt) => (
+                      <div
+                        key={pt.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-[#e5ded6] bg-white px-2.5 py-1.5 text-[11.5px]"
+                      >
+                        <div className="min-w-0">
+                          <span className="font-medium text-[#2b1e20]">{pt.title}</span>
+                          <span className="ml-1 text-[#8b817c]">→ {pt.target_coa_name}</span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <span className="tabular-nums font-semibold text-[#2b1e20]">
+                            {idr(pt.amount)}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                              pt.status === 'sudah ditransfer'
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-amber-50 text-amber-800'
+                            }`}
+                          >
+                            {pt.status}
+                          </span>
+                          {pt.status === 'belum ditransfer' && (
+                            <button
+                              type="button"
+                              disabled={executingTransferId === pt.id}
+                              onClick={async () => {
+                                if (executingTransferId) return;
+                                setExecutingTransferId(pt.id);
+                                setErrorMsg(null);
+                                const res = await moneyApi.executePlannedTransfer({
+                                  plan_id: pt.id,
+                                  period_key: dashboard?.period.period_key ?? salary.period_key,
+                                  transfer_date: toGlowDateKey(GLOW_TODAY),
+                                  recorded_by: recordedBy,
+                                });
+                                setExecutingTransferId(null);
+                                if (res.error) {
+                                  setErrorMsg(res.error);
+                                  return;
+                                }
+                                void refreshDashboard();
+                              }}
+                              className="rounded-full bg-[#281c1d] px-2.5 py-0.5 text-[10px] font-semibold text-[#fffcfa] hover:opacity-90 disabled:opacity-50"
+                            >
+                              {executingTransferId === pt.id ? 'Proses...' : 'Transfer'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 {salary.status === 'PROJECTED' && !confirmingSalary && (
                   <button
