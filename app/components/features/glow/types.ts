@@ -377,6 +377,7 @@ export interface OpeningBalancePostResponse {
 export interface MoneyFormulaMetrics {
   kas_dan_bank: number;
   tabungan: number;
+  tabungan_non_belanja?: number;
   tagihan_belum_dibayar: number;
   sisa_anggaran: number;
   dana_kantong: number;
@@ -392,6 +393,7 @@ export interface MoneyFormulaMetrics {
 }
 
 export interface MoneyDashboardPayload {
+  has_opening_balance?: boolean;
   period: {
     year: number;
     month: number;

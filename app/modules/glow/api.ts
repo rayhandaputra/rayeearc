@@ -393,4 +393,10 @@ export const moneyApi = {
     transfer_date: string;
     recorded_by?: 'Suami' | 'Istri';
   }) => rootApiRequest('POST', '/transfers/execute', body),
+  reverseTransaction: (id: string, reversalDate?: string) =>
+    rootApiRequest(
+      'POST',
+      `/journals/${encodeURIComponent(id)}/reverse`,
+      reversalDate ? { reversal_date: reversalDate } : {},
+    ),
 };
