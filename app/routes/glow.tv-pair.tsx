@@ -1,7 +1,16 @@
-import { redirect, useLoaderData, useSearchParams, type LoaderFunction } from 'react-router';
+import {
+  redirect,
+  useLoaderData,
+  useSearchParams,
+  type LoaderFunction,
+  type ShouldRevalidateFunction,
+} from 'react-router';
 import { getApiBaseUrl } from '~/builder/api';
 import type { AuthSessionResponse } from '~/components/features/glow/types';
 import { TvQrScannerPanel } from '~/components/features/mobile-pwa';
+
+export const shouldRevalidate: ShouldRevalidateFunction = ({ currentUrl, nextUrl }) =>
+  currentUrl.search !== nextUrl.search;
 
 export const loader: LoaderFunction = async ({ request }) => {
   const url = new URL(request.url);

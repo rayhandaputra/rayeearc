@@ -64,7 +64,7 @@ export const moneyLoader: LoaderFunction = async (args) => {
   if (!ok) {
     throw redirect('/glow/login');
   }
-  return loader(args);
+  return Response.json({});
 };
 
 export const loginLoader: LoaderFunction = async ({ request }) => {

@@ -43,13 +43,47 @@ function MobilePwaShellInner() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
+  const requestNotificationAccess = async () => {
+    if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
+    if (Notification.permission !== 'default') return;
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission === 'granted' && 'serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        await reg.showNotification('RayeeArc siap digunakan', {
+          body: 'Notifikasi pengingat aplikasi aktif.',
+          icon: '/pwa-192.png',
+        });
+      }
+    } catch {
+      // Abaikan jika browser menolak prompt notifikasi
+    }
+  };
+
   useEffect(() => {
-    const handler = (e: Event) => {
+    const onBeforeInstall = (e: Event) => {
       e.preventDefault();
       setInstallPrompt(e as BeforeInstallPromptEvent);
     };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+    const onAppInstalled = () => {
+      setInstallPrompt(null);
+      void requestNotificationAccess();
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onAppInstalled);
+
+    // Jika dibuka pertama kali dalam mode standalone (sudah terinstall), minta izin notifikasi bila masih default
+    const isStandalone =
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+    if (isStandalone && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      void requestNotificationAccess();
+    }
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onAppInstalled);
+    };
   }, []);
 
   if (location.pathname === '/glow/login') {
@@ -59,8 +93,11 @@ function MobilePwaShellInner() {
   const handleInstall = async () => {
     if (!installPrompt) return;
     await installPrompt.prompt();
-    await installPrompt.userChoice;
+    const choice = await installPrompt.userChoice;
     setInstallPrompt(null);
+    if (choice.outcome === 'accepted') {
+      await requestNotificationAccess();
+    }
   };
 
   const handleLogout = async () => {
