@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
 import { moneyApi } from '~/modules/glow/api';
 
+export { loginLoader as loader } from '~/modules/glow/server';
+
 export default function GlowLoginPage() {
-  const navigate = useNavigate();
   const [email, setEmail] = useState('suami@rayeearc.local');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -19,7 +19,7 @@ export default function GlowLoginPage() {
       setErrorMsg(res.error);
       return;
     }
-    navigate('/glow/money');
+    window.location.assign('/glow/money');
   };
 
   return (

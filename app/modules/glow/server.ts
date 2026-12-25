@@ -1,9 +1,24 @@
-import type { LoaderFunction } from 'react-router';
+import { redirect, type LoaderFunction } from 'react-router';
 import { api, getApiBaseUrl } from '~/builder/api';
 import { getPermissions } from '~/builder/auth';
 import { ErrorCatch } from '~/builder/error-catch';
-import type { GlowInitialPayload } from '~/components/features/glow/types';
+import type { AuthSessionResponse, GlowInitialPayload } from '~/components/features/glow/types';
 import { EMPTY_GLOW_PAYLOAD } from './constant';
+
+async function checkMoneySession(request: Request): Promise<boolean> {
+  const baseUrl = getApiBaseUrl();
+  if (!baseUrl) return true;
+  try {
+    const res = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: { cookie: request.headers.get('cookie') ?? '' },
+    });
+    if (!res.ok) return false;
+    const json = (await res.json()) as { data?: AuthSessionResponse };
+    return Boolean(json?.data?.authenticated);
+  } catch {
+    return false;
+  }
+}
 
 export const loader: LoaderFunction = async ({ request }) => {
   const permissions = await getPermissions(request);
@@ -27,4 +42,20 @@ export const loader: LoaderFunction = async ({ request }) => {
     initial,
     permissions,
   });
+};
+
+export const moneyLoader: LoaderFunction = async (args) => {
+  const ok = await checkMoneySession(args.request);
+  if (!ok) {
+    throw redirect('/glow/login');
+  }
+  return loader(args);
+};
+
+export const loginLoader: LoaderFunction = async ({ request }) => {
+  const ok = await checkMoneySession(request);
+  if (ok) {
+    throw redirect('/glow/money');
+  }
+  return Response.json({});
 };

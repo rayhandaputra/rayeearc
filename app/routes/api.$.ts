@@ -38,9 +38,16 @@ async function forward(request: Request, splat: string) {
     const headers = new Headers({
       'Content-Type': res.headers.get('content-type') || 'application/json',
     });
-    const setCookie = res.headers.get('set-cookie');
-    if (setCookie) {
-      headers.set('Set-Cookie', setCookie);
+    const proto = request.headers.get('x-forwarded-proto') || url.protocol.replace(':', '');
+    const isHttps = proto === 'https';
+    const rawSetCookies =
+      typeof res.headers.getSetCookie === 'function'
+        ? res.headers.getSetCookie()
+        : res.headers.get('set-cookie')
+          ? [res.headers.get('set-cookie')!]
+          : [];
+    for (const sc of rawSetCookies) {
+      headers.append('Set-Cookie', isHttps ? sc : sc.replace(/;\s*Secure\b/gi, ''));
     }
     return new Response(text, {
       status: res.status,
