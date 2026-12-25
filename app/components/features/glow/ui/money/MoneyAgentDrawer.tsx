@@ -151,7 +151,7 @@ export function MoneyAgentDrawer({ open, onClose, onSaved }: MoneyAgentDrawerPro
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[1px]">
+    <div className="fixed inset-0 z-[70] flex justify-end bg-black/40 backdrop-blur-[1px]">
       <div className="flex h-full w-full max-w-md flex-col border-l border-[#e5ded6] bg-[#faf8f5] text-[#281c1d] shadow-2xl">
         <div className="flex items-center justify-between border-b border-[#e5ded6] bg-white px-4 py-3">
           <div className="flex items-center gap-2">
