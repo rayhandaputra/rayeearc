@@ -39,11 +39,12 @@ export default defineConfig({
         id: '/',
         name: 'RayeeArc',
         short_name: 'RayeeArc',
-        description: 'Modular React Router + TS Builder Workspace',
-        theme_color: '#090b0f',
-        background_color: '#090b0f',
+        description: 'Keuangan Keluarga, Catatan & Produktivitas',
+        theme_color: '#F4EFE8',
+        background_color: '#F4EFE8',
         display: 'standalone',
-        start_url: '/',
+        orientation: 'portrait',
+        start_url: '/glow/money',
         scope: '/',
         icons: [
           {

@@ -1,8 +1,8 @@
 import { createPage } from '~/builder/page';
-import * as UI from '~/components/features/glow';
+import { MobilePwaShellBlock } from '~/components/features/mobile-pwa';
 import type { GlowData } from '~/modules/glow/constant';
 
 export { loader } from '~/modules/glow/server';
 
-// Layout Glow: shell + nav tab (tab aktif dari URL). Konten tiap tab dari child route.
-export default createPage<GlowData>((data) => UI.GlowShell(data.initial));
+// Override UI shell ke tampilan baru mobile-first PWA.
+export default createPage<GlowData>((data) => MobilePwaShellBlock(data.initial));
