@@ -659,9 +659,9 @@ export function GlowMoneyView() {
         </section>
       )}
 
-      {/* Tombol Sticky + Catat (Mobile-First, hanya setelah saldo awal diisi) */}
+      {/* Tombol Sticky + Catat (Mobile-First, di atas bottom nav HP, hanya setelah saldo awal diisi) */}
       {!isPreRecording && hasOpeningBalance && (
-        <div className="fixed bottom-5 left-0 right-0 z-40 flex justify-center px-4 pointer-events-none">
+        <div className="pointer-events-none fixed bottom-20 left-0 right-0 z-40 flex justify-center px-4 sm:bottom-6">
           <button
             type="button"
             onClick={() => setQuickRecordOpen(true)}
