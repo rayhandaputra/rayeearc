@@ -267,6 +267,7 @@ export interface CoaOption {
   fund_holder_name?: string | null;
   fund_holder_label?: string | null;
   is_family_budget?: boolean;
+  balance?: number;
 }
 
 export interface CategoryBudgetItem {
@@ -288,6 +289,7 @@ export interface CategoryBudgetItem {
   fund_holder_name?: string | null;
   fund_holder_label?: string | null;
   is_family_budget?: boolean;
+  balance?: number;
 }
 
 export interface MoneySummary {
@@ -378,7 +380,7 @@ export interface MoneyFormulaMetrics {
   tagihan_belum_dibayar: number;
   sisa_anggaran: number;
   dana_kantong: number;
-  utang_cc_belum_lunas: number;
+  utang_cc_belum_dilunasi: number;
   pemasukan_belum_diterima: number;
   dana_aman: number;
   proyeksi_sisa: number;

@@ -52,6 +52,10 @@ export function PaymentModal({
       ? parsedPrincipal + parsedInterest
       : parseIdrInt(amountInput) || item.amount;
   const parsedFee = isCreditCard ? parseIdrInt(feeInput) : 0;
+  const selectedAsset = !isCreditCard ? assetCoas.find((c) => c.id === sourceCoaId) : undefined;
+  const selectedAssetBalance = selectedAsset?.balance;
+  const insufficientSourceBalance =
+    !isCreditCard && selectedAssetBalance !== undefined && selectedAssetBalance < parsedAmount;
 
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -194,10 +198,16 @@ export function PaymentModal({
               {assetCoas.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
+                  {c.balance !== undefined ? ` (Saldo: ${idr(c.balance)})` : ''}
                 </option>
               ))}
               <option value="coa_08">Kartu Kredit (Uang Panas)</option>
             </select>
+            {insufficientSourceBalance && (
+              <span className="text-[11px] font-medium text-red-700">
+                Saldo rekening sumber tidak mencukupi (tersedia {idr(selectedAssetBalance ?? 0)}).
+              </span>
+            )}
           </label>
 
           {isCreditCard && (
@@ -242,7 +252,12 @@ export function PaymentModal({
             </button>
             <button
               type="submit"
-              disabled={submitting || parsedAmount <= 0 || (needsSplitInput && principalInput.trim() === '')}
+              disabled={
+                submitting ||
+                parsedAmount <= 0 ||
+                insufficientSourceBalance ||
+                (needsSplitInput && principalInput.trim() === '')
+              }
               className="rounded-xl bg-[#281c1d] px-5 py-2 text-[12.5px] font-semibold text-[#fffcfa] disabled:opacity-50"
             >
               {submitting ? 'Memproses...' : `Bayar ${idr(parsedAmount)}`}

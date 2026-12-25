@@ -475,7 +475,14 @@ export function GlowMoneyView() {
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[260px_1fr]">
           <div className="flex flex-col justify-between gap-3 border-b border-[#e5ded6] pb-4 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-5">
             <div>
-              <p className="text-[12px] font-medium text-[#6c625f]">Sisa Dana Aman</p>
+              <div className="flex items-center gap-2">
+                <p className="text-[12px] font-medium text-[#6c625f]">Sisa Dana Aman</p>
+                {summary.safe_to_spend < 0 && (
+                  <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10.5px] font-semibold text-red-700">
+                    Kurang
+                  </span>
+                )}
+              </div>
               <p
                 className={`mt-1 text-[30px] font-semibold leading-tight tabular-nums ${
                   summary.safe_to_spend < 0 ? 'text-red-700' : 'text-[#2b1e20]'
@@ -484,10 +491,11 @@ export function GlowMoneyView() {
                 {idr(summary.safe_to_spend)}
               </p>
               <p className="mt-1.5 text-[11.5px] text-[#8b817c]">
-                Pemasukan {idr(summary.total_income)} − Keluar {idr(totalSpentAndBills)}
-                {(summary.internal_allowance_out ?? 0) > 0
-                  ? ` − Tunjangan ${idr(summary.internal_allowance_out ?? 0)}`
-                  : ''}
+                Kas {idr(dashboard?.formula?.kas_dan_bank ?? 0)} − Tagihan{' '}
+                {idr(dashboard?.formula?.tagihan_belum_dibayar ?? 0)} − Utang CC{' '}
+                {idr(dashboard?.formula?.utang_cc_belum_dilunasi ?? 0)} − Sisa Anggaran{' '}
+                {idr(dashboard?.formula?.sisa_anggaran ?? 0)} − Kantong{' '}
+                {idr(dashboard?.formula?.dana_kantong ?? 0)}
               </p>
             </div>
 
@@ -661,8 +669,13 @@ export function GlowMoneyView() {
                 </div>
                 <div>
                   <p className="text-[#8b817c]">Sisa Aman</p>
-                  <p className="font-semibold tabular-nums text-[#3f8f5f]">
+                  <p
+                    className={`font-semibold tabular-nums ${
+                      mc.safe_to_spend < 0 ? 'text-red-700' : 'text-[#3f8f5f]'
+                    }`}
+                  >
                     {idr(mc.safe_to_spend)}
+                    {mc.safe_to_spend < 0 ? ' (Kurang)' : ''}
                   </p>
                 </div>
               </div>
@@ -763,7 +776,7 @@ export function GlowMoneyView() {
 
               <div className="flex flex-wrap items-center gap-1.5">
                 {expenseCoas
-                  .filter((c) => c.id !== 'coa_12')
+                  .filter((c) => c.id !== 'coa_12' && c.id !== 'coa_19')
                   .map((c, idx) => {
                   const active = expenseCoaId === c.id;
                   const dotColor = c.color_hex || CATEGORY_COLORS[idx % CATEGORY_COLORS.length];
@@ -1070,8 +1083,12 @@ export function GlowMoneyView() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[12.5px] font-medium text-[#2b1e20]">{b.title}</p>
                     <p className="text-[10.5px] text-[#a09690]">
-                      {b.kind === 'INSTALLMENT' ? 'Cicilan Tabungan' : 'Tagihan'} ·{' '}
-                      {formatDateShort(b.due_date)}
+                      {b.installment_kind === 'EXTERNAL_INSTALLMENT'
+                        ? 'Cicilan Bank'
+                        : b.kind === 'INSTALLMENT'
+                          ? 'Cicilan Tabungan'
+                          : 'Tagihan'}{' '}
+                      · {formatDateShort(b.due_date)}
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -1312,32 +1329,46 @@ export function GlowMoneyView() {
                           >
                             {pt.status}
                           </span>
-                          {pt.status === 'belum ditransfer' && (
-                            <button
-                              type="button"
-                              disabled={executingTransferId === pt.id}
-                              onClick={async () => {
-                                if (executingTransferId) return;
-                                setExecutingTransferId(pt.id);
-                                setErrorMsg(null);
-                                const res = await moneyApi.executePlannedTransfer({
-                                  plan_id: pt.id,
-                                  period_key: dashboard?.period.period_key ?? salary.period_key,
-                                  transfer_date: toGlowDateKey(GLOW_TODAY),
-                                  recorded_by: recordedBy,
-                                });
-                                setExecutingTransferId(null);
-                                if (res.error) {
-                                  setErrorMsg(res.error);
-                                  return;
+                          {pt.status === 'belum ditransfer' && (() => {
+                            const srcBalance = assetCoas.find((c) => c.id === pt.source_coa_id)?.balance;
+                            const insufficient =
+                              srcBalance !== undefined && srcBalance < pt.amount;
+                            return (
+                              <button
+                                type="button"
+                                title={
+                                  insufficient
+                                    ? `Saldo rekening sumber tidak mencukupi (tersedia ${idr(srcBalance ?? 0)})`
+                                    : undefined
                                 }
-                                void refreshDashboard();
-                              }}
-                              className="rounded-full bg-[#281c1d] px-2.5 py-0.5 text-[10px] font-semibold text-[#fffcfa] hover:opacity-90 disabled:opacity-50"
-                            >
-                              {executingTransferId === pt.id ? 'Proses...' : 'Transfer'}
-                            </button>
-                          )}
+                                disabled={executingTransferId === pt.id || insufficient}
+                                onClick={async () => {
+                                  if (executingTransferId || insufficient) return;
+                                  setExecutingTransferId(pt.id);
+                                  setErrorMsg(null);
+                                  const res = await moneyApi.executePlannedTransfer({
+                                    plan_id: pt.id,
+                                    period_key: dashboard?.period.period_key ?? salary.period_key,
+                                    transfer_date: toGlowDateKey(GLOW_TODAY),
+                                    recorded_by: recordedBy,
+                                  });
+                                  setExecutingTransferId(null);
+                                  if (res.error) {
+                                    setErrorMsg(res.error);
+                                    return;
+                                  }
+                                  void refreshDashboard();
+                                }}
+                                className="rounded-full bg-[#281c1d] px-2.5 py-0.5 text-[10px] font-semibold text-[#fffcfa] hover:opacity-90 disabled:opacity-50"
+                              >
+                                {executingTransferId === pt.id
+                                  ? 'Proses...'
+                                  : insufficient
+                                    ? 'Saldo Kurang'
+                                    : 'Transfer'}
+                              </button>
+                            );
+                          })()}
                         </div>
                       </div>
                     ))}
