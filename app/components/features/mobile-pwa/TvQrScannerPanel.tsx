@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
-import { Camera, CheckCircle2, QrCode, XCircle } from 'lucide-react';
+import { Camera, CheckCircle2, QrCode, RefreshCw, Trash2, Tv, XCircle } from 'lucide-react';
+
+interface TvDeviceItem {
+  id: string;
+  device_name: string;
+  approved_by: string;
+  approved_on: string | null;
+  last_seen_on: string | null;
+  is_online: boolean;
+}
 
 interface TvQrScannerPanelProps {
   initialCode?: string;
@@ -27,6 +36,43 @@ export function TvQrScannerPanel({ initialCode = '', user }: TvQrScannerPanelPro
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [devices, setDevices] = useState<TvDeviceItem[]>([]);
+  const [loadingDevices, setLoadingDevices] = useState(false);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
+
+  const loadDevices = async () => {
+    setLoadingDevices(true);
+    try {
+      const res = await fetch('/api/tv/devices', { credentials: 'include' });
+      const json = (await res.json()) as { data?: TvDeviceItem[] };
+      if (res.ok && Array.isArray(json.data)) {
+        setDevices(json.data);
+      }
+    } catch {
+      // Abaikan jika gagal memuat daftar perangkat
+    } finally {
+      setLoadingDevices(false);
+    }
+  };
+
+  const handleRevoke = async (id: string) => {
+    setRevokingId(id);
+    try {
+      const res = await fetch(`/api/tv/devices/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (res.ok) {
+        setDevices((prev) => prev.filter((d) => d.id !== id));
+      }
+    } finally {
+      setRevokingId(null);
+    }
+  };
+
+  useEffect(() => {
+    void loadDevices();
+  }, [done]);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -295,6 +341,84 @@ export function TvQrScannerPanel({ initialCode = '', user }: TvQrScannerPanelPro
             )}
           </div>
         )}
+      </div>
+
+      {/* PERANGKAT TV TERTAUT */}
+      <div className="mt-4 rounded-3xl border border-[#e6dfd5] bg-[#faf8f5] p-5 shadow-sm">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f0e5de] text-[#9a3412]">
+              <Tv className="h-4.5 w-4.5" />
+            </div>
+            <div>
+              <h2 className="text-[14px] font-bold text-[#1c1917]">Perangkat TV Tertaut</h2>
+              <p className="text-[11px] text-[#78716c]">
+                Putuskan perangkat jika TV tidak lagi dipakai
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadDevices()}
+            disabled={loadingDevices}
+            className="flex items-center gap-1 rounded-xl border border-[#e6dfd5] bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-[#57534e] hover:bg-[#f7f3ed] disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loadingDevices ? 'animate-spin' : ''}`} />
+            Segarkan
+          </button>
+        </div>
+
+        <div className="mt-3 space-y-2">
+          {devices.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[#e6dfd5] bg-white/60 px-3.5 py-4 text-center text-[12px] text-[#78716c]">
+              {loadingDevices ? 'Memuat perangkat TV...' : 'Belum ada TV yang tertaut saat ini.'}
+            </div>
+          ) : (
+            devices.map((dev) => (
+              <div
+                key={dev.id}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-[#e6dfd5] bg-white px-3.5 py-3"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="truncate text-[13px] font-semibold text-[#1c1917]">
+                      {dev.device_name}
+                    </span>
+                    <span
+                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
+                        dev.is_online
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : 'bg-[#eae4dc] text-[#57534e]'
+                      }`}
+                    >
+                      {dev.is_online ? '• Online' : 'Offline'}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-[#78716c]">
+                    Disetujui {dev.approved_by}
+                    {dev.last_seen_on
+                      ? ` · Aktif ${new Date(dev.last_seen_on).toLocaleString('id-ID', {
+                          day: '2-digit',
+                          month: 'short',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}`
+                      : ''}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={revokingId === dev.id}
+                  onClick={() => void handleRevoke(dev.id)}
+                  className="flex shrink-0 items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-[11.5px] font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {revokingId === dev.id ? 'Memutus...' : 'Putuskan'}
+                </button>
+              </div>
+            ))
+          )}
+        </div>
       </div>
     </div>
   );
