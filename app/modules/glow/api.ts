@@ -150,10 +150,20 @@ async function rootApiRequest<T>(
   try {
     const res = await fetch(`/api${path}`, {
       method,
+      credentials: 'same-origin',
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined,
     });
     const json = (await res.json()) as ApiEnvelope<T>;
+    if (
+      res.status === 401 &&
+      path !== '/auth/login' &&
+      path !== '/auth/me' &&
+      typeof window !== 'undefined'
+    ) {
+      window.location.assign('/glow/login');
+      return { data: null, error: 'Sesi berakhir, mengalihkan ke halaman login...' };
+    }
     if (!res.ok) {
       return { data: null, error: json?.error_message || `Request failed (${res.status})` };
     }
