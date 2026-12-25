@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Bot,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -16,6 +17,7 @@ import { CategoriesDrawer } from './money/CategoriesDrawer';
 import { DebtAndCcDrawer } from './money/DebtAndCcDrawer';
 import { EditBillModal } from './money/EditBillModal';
 import { formatDateShort, idr, parseIdrInt } from './money/format';
+import { MoneyAgentDrawer } from './money/MoneyAgentDrawer';
 import { MoneyDetailsDrawer } from './money/MoneyDetailsDrawer';
 import { OpeningBalanceModal } from './money/OpeningBalanceModal';
 import { PaymentModal } from './money/PaymentModal';
@@ -39,6 +41,7 @@ export function GlowMoneyView() {
 
   // Drawers & Modals
   const [quickRecordOpen, setQuickRecordOpen] = useState(false);
+  const [agentDrawerOpen, setAgentDrawerOpen] = useState(false);
   const [detailsDrawerOpen, setDetailsDrawerOpen] = useState(false);
   const [billsDrawerOpen, setBillsDrawerOpen] = useState(false);
   const [categoriesDrawerOpen, setCategoriesDrawerOpen] = useState(false);
@@ -260,6 +263,14 @@ export function GlowMoneyView() {
               Catat
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setAgentDrawerOpen(true)}
+            className="flex items-center gap-1.5 rounded-full border border-[#e3dcd5] bg-white px-3.5 py-2 text-[12.5px] font-semibold text-[#2b1e20] hover:bg-[#efeae4]"
+          >
+            <Bot className="h-3.5 w-3.5" />
+            Tanya AI
+          </button>
           <button
             type="button"
             onClick={() => setDetailsDrawerOpen(true)}
@@ -694,6 +705,12 @@ export function GlowMoneyView() {
         scopeMode={scopeMode}
         recordedBy={recordedBy}
         onSaved={() => void refreshDashboard()}
+      />
+
+      <MoneyAgentDrawer
+        open={agentDrawerOpen}
+        onClose={() => setAgentDrawerOpen(false)}
+        onSaved={refreshDashboard}
       />
 
       <MoneyDetailsDrawer
