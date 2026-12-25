@@ -1,9 +1,13 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { moneyApi } from '~/modules/glow/api';
 
 export { loginLoader as loader } from '~/modules/glow/server';
 
 export default function GlowLoginPage() {
+  const [searchParams] = useSearchParams();
+  const nextRaw = searchParams.get('next') ?? '';
+  const safeNext = nextRaw.startsWith('/') && !nextRaw.startsWith('//') ? nextRaw : '/glow/money';
   const [email, setEmail] = useState('suami@rayeearc.local');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -19,7 +23,7 @@ export default function GlowLoginPage() {
       setErrorMsg(res.error);
       return;
     }
-    window.location.assign('/glow/money');
+    window.location.assign(safeNext);
   };
 
   return (
