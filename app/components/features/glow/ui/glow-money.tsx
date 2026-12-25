@@ -166,7 +166,10 @@ export function GlowMoneyView() {
         (c) =>
           c.type === 'EXPENSE' &&
           !c.is_parent &&
-          (scopeMode === 'family' || !scopeUserId || c.fund_holder_user_id === scopeUserId),
+          (scopeMode === 'family' ||
+            !scopeUserId ||
+            c.fund_holder_user_id === scopeUserId ||
+            c.is_family_budget),
       ),
     [coas, scopeMode, scopeUserId],
   );
@@ -475,10 +478,14 @@ export function GlowMoneyView() {
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[260px_1fr]">
           <div className="flex flex-col justify-between gap-3 border-b border-[#e5ded6] pb-4 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-5">
             <div>
-              <div className="flex items-center gap-2">
-                <p className="text-[12px] font-medium text-[#6c625f]">Sisa Dana Aman</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-[12px] font-medium text-[#6c625f]">
+                  {scopeMode === 'person'
+                    ? 'Sisa Dana Aman (sebelum pos Bersama)'
+                    : 'Sisa Dana Aman'}
+                </p>
                 {summary.safe_to_spend < 0 && (
-                  <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10.5px] font-semibold text-red-700">
+                  <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-[10.5px] font-semibold text-white">
                     Kurang
                   </span>
                 )}
@@ -497,6 +504,11 @@ export function GlowMoneyView() {
                 {idr(dashboard?.formula?.sisa_anggaran ?? 0)} − Kantong{' '}
                 {idr(dashboard?.formula?.dana_kantong ?? 0)}
               </p>
+              {scopeMode === 'person' && (
+                <p className="mt-1 text-[11.5px] font-medium text-[#6c625f]">
+                  Referensi Pos Bersama: {idr(dashboard?.formula?.total_pos_bersama ?? 0)}
+                </p>
+              )}
             </div>
 
             <div className="rounded-2xl border border-[#e5ded6] bg-[#faf8f5] px-3.5 py-2.5">
@@ -669,14 +681,20 @@ export function GlowMoneyView() {
                 </div>
                 <div>
                   <p className="text-[#8b817c]">Sisa Aman</p>
-                  <p
-                    className={`font-semibold tabular-nums ${
-                      mc.safe_to_spend < 0 ? 'text-red-700' : 'text-[#3f8f5f]'
-                    }`}
-                  >
-                    {idr(mc.safe_to_spend)}
-                    {mc.safe_to_spend < 0 ? ' (Kurang)' : ''}
-                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <p
+                      className={`font-semibold tabular-nums ${
+                        mc.safe_to_spend < 0 ? 'text-red-700' : 'text-[#3f8f5f]'
+                      }`}
+                    >
+                      {idr(mc.safe_to_spend)}
+                    </p>
+                    {mc.safe_to_spend < 0 && (
+                      <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[9.5px] font-semibold text-white">
+                        Kurang
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             </button>
@@ -774,10 +792,9 @@ export function GlowMoneyView() {
                 ))}
               </select>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                {expenseCoas
-                  .filter((c) => c.id !== 'coa_12' && c.id !== 'coa_19')
-                  .map((c, idx) => {
+              {(() => {
+                const filtered = expenseCoas.filter((c) => c.id !== 'coa_12' && c.id !== 'coa_19');
+                const renderPill = (c: (typeof filtered)[number], idx: number) => {
                   const active = expenseCoaId === c.id;
                   const dotColor = c.color_hex || CATEGORY_COLORS[idx % CATEGORY_COLORS.length];
                   return (
@@ -799,8 +816,43 @@ export function GlowMoneyView() {
                       {c.parent_name ? `${c.parent_name} · ${c.name}` : c.name}
                     </button>
                   );
-                })}
-              </div>
+                };
+
+                if (scopeMode === 'person') {
+                  const personal = filtered.filter((c) => !c.is_family_budget);
+                  const shared = filtered.filter((c) => c.is_family_budget);
+                  return (
+                    <div className="flex flex-col gap-2">
+                      {personal.length > 0 && (
+                        <div>
+                          <p className="mb-1 text-[10.5px] font-semibold uppercase tracking-wide text-[#8b817c]">
+                            Kategori Pribadi
+                          </p>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {personal.map(renderPill)}
+                          </div>
+                        </div>
+                      )}
+                      {shared.length > 0 && (
+                        <div>
+                          <p className="mb-1 text-[10.5px] font-semibold uppercase tracking-wide text-[#8b817c]">
+                            Kategori Bersama
+                          </p>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {shared.map(renderPill)}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {filtered.map(renderPill)}
+                  </div>
+                );
+              })()}
 
               <button
                 type="submit"
@@ -1287,9 +1339,26 @@ export function GlowMoneyView() {
                     )}
                   </span>
                 </div>
+                {(dashboard?.projection?.planned_transfer_net ?? 0) !== 0 && (
+                  <div className="mt-1.5 flex items-center justify-between text-[11.5px] text-[#6c625f]">
+                    <span>Rencana Transfer Nafkah</span>
+                    <span
+                      className={`tabular-nums font-medium ${
+                        (dashboard?.projection?.planned_transfer_net ?? 0) < 0
+                          ? 'text-red-700'
+                          : 'text-[#3f8f5f]'
+                      }`}
+                    >
+                      {(dashboard?.projection?.planned_transfer_net ?? 0) > 0 ? '+' : ''}
+                      {idr(dashboard?.projection?.planned_transfer_net ?? 0)}
+                    </span>
+                  </div>
+                )}
                 <div className="mt-2 flex items-center justify-between border-t border-[#ede7e0] pt-2">
                   <span className="text-[12px] font-semibold text-[#2b1e20]">
-                    Proyeksi Sisa Bulan
+                    {scopeMode === 'person'
+                      ? 'Proyeksi Sisa (sebelum pos Bersama)'
+                      : 'Proyeksi Sisa Bulan'}
                   </span>
                   <strong
                     className={`text-[14px] tabular-nums ${
@@ -1301,6 +1370,11 @@ export function GlowMoneyView() {
                     {idr(dashboard?.projection?.projected_net_surplus ?? 0)}
                   </strong>
                 </div>
+                {scopeMode === 'person' && (
+                  <p className="mt-1 text-[11px] text-[#8b817c]">
+                    Referensi Pos Bersama: {idr(dashboard?.formula?.total_pos_bersama ?? 0)}
+                  </p>
+                )}
 
                 {(dashboard?.planned_transfers?.length ?? 0) > 0 && (
                   <div className="mt-2.5 space-y-1.5 border-t border-[#ede7e0] pt-2.5">

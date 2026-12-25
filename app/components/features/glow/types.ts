@@ -422,6 +422,7 @@ export interface MoneyDashboardPayload {
     planned_expense_budget: number;
     planned_bills_and_installments: number;
     planned_savings_allocation: number;
+    planned_transfer_net?: number;
     projected_net_surplus: number;
   } | null;
   salary: {
