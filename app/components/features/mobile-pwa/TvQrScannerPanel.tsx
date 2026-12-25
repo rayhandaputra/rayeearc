@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import jsQR from 'jsqr';
 import { Camera, CheckCircle2, QrCode, XCircle } from 'lucide-react';
 
 interface TvQrScannerPanelProps {
@@ -23,25 +24,17 @@ export function TvQrScannerPanel({ initialCode = '', user }: TvQrScannerPanelPro
   const [code, setCode] = useState(initialCode);
   const [manualInput, setManualInput] = useState('');
   const [scanning, setScanning] = useState(false);
-  const [cameraSupported, setCameraSupported] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
   useEffect(() => {
     setCode(initialCode);
   }, [initialCode]);
-
-  useEffect(() => {
-    const hasCamera =
-      typeof navigator !== 'undefined' &&
-      Boolean(navigator.mediaDevices?.getUserMedia) &&
-      typeof (window as unknown as { BarcodeDetector?: unknown }).BarcodeDetector !== 'undefined';
-    setCameraSupported(hasCamera);
-  }, []);
 
   const stopCamera = () => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -55,6 +48,11 @@ export function TvQrScannerPanel({ initialCode = '', user }: TvQrScannerPanelPro
 
   const startCameraScan = async () => {
     setErrorMsg(null);
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setErrorMsg('Browser atau perangkat ini tidak mendukung akses kamera.');
+      return;
+    }
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: 'environment' } },
@@ -70,23 +68,44 @@ export function TvQrScannerPanel({ initialCode = '', user }: TvQrScannerPanelPro
         }
       });
 
-      const DetectorCtor = (
-        window as unknown as {
-          BarcodeDetector: new (opts: { formats: string[] }) => {
-            detect: (src: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>>;
-          };
-        }
-      ).BarcodeDetector;
-      const detector = new DetectorCtor({ formats: ['qr_code'] });
+      const hasNativeDetector =
+        typeof (window as unknown as { BarcodeDetector?: unknown }).BarcodeDetector !== 'undefined';
+      const nativeDetector = hasNativeDetector
+        ? new (
+            window as unknown as {
+              BarcodeDetector: new (opts: { formats: string[] }) => {
+                detect: (src: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>>;
+              };
+            }
+          ).BarcodeDetector({ formats: ['qr_code'] })
+        : null;
 
       const tick = async () => {
-        if (!streamRef.current || !videoRef.current) return;
+        const video = videoRef.current;
+        if (!streamRef.current || !video) return;
         try {
-          if (videoRef.current.readyState >= 2) {
-            const barcodes = await detector.detect(videoRef.current);
-            const raw = barcodes[0]?.rawValue;
-            if (raw) {
-              const extracted = extractQrCode(raw);
+          if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+            let rawValue: string | undefined;
+
+            if (nativeDetector) {
+              const barcodes = await nativeDetector.detect(video);
+              rawValue = barcodes[0]?.rawValue;
+            } else {
+              const canvas = canvasRef.current ?? document.createElement('canvas');
+              canvasRef.current = canvas;
+              canvas.width = video.videoWidth;
+              canvas.height = video.videoHeight;
+              const ctx = canvas.getContext('2d', { willReadFrequently: true });
+              if (ctx) {
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const decoded = jsQR(imgData.data, imgData.width, imgData.height);
+                rawValue = decoded?.data;
+              }
+            }
+
+            if (rawValue) {
+              const extracted = extractQrCode(rawValue);
               if (extracted) {
                 stopCamera();
                 setCode(extracted);
@@ -98,14 +117,14 @@ export function TvQrScannerPanel({ initialCode = '', user }: TvQrScannerPanelPro
           // ignore transient frame read errors
         }
         if (streamRef.current) {
-          window.setTimeout(() => void tick(), 300);
+          window.setTimeout(() => void tick(), 250);
         }
       };
 
-      window.setTimeout(() => void tick(), 400);
+      window.setTimeout(() => void tick(), 350);
     } catch {
       stopCamera();
-      setErrorMsg('Kamera tidak dapat diakses. Gunakan input kode manual di bawah.');
+      setErrorMsg('Izin kamera ditolak atau kamera tidak tersedia. Gunakan input kode manual di bawah.');
     }
   };
 
@@ -217,9 +236,13 @@ export function TvQrScannerPanel({ initialCode = '', user }: TvQrScannerPanelPro
           <div className="mt-5 space-y-4">
             {scanning ? (
               <div className="space-y-2.5">
-                <div className="overflow-hidden rounded-2xl border border-[#e6dfd5] bg-black">
+                <div className="relative overflow-hidden rounded-2xl border border-[#9a3412]/40 bg-black">
                   <video ref={videoRef} playsInline muted className="aspect-square w-full object-cover" />
+                  <div className="pointer-events-none absolute inset-8 rounded-2xl border-2 border-white/70" />
                 </div>
+                <p className="text-center text-[11.5px] text-[#78716c]">
+                  Arahkan kamera ke QR Code di layar TV...
+                </p>
                 <button
                   type="button"
                   onClick={stopCamera}
@@ -229,16 +252,14 @@ export function TvQrScannerPanel({ initialCode = '', user }: TvQrScannerPanelPro
                 </button>
               </div>
             ) : (
-              cameraSupported && (
-                <button
-                  type="button"
-                  onClick={() => void startCameraScan()}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#9a3412] py-3 text-[13px] font-semibold text-white shadow-sm hover:opacity-90"
-                >
-                  <Camera className="h-4 w-4" />
-                  Buka Kamera & Scan QR TV
-                </button>
-              )
+              <button
+                type="button"
+                onClick={() => void startCameraScan()}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#9a3412] py-3 text-[13px] font-semibold text-white shadow-sm hover:opacity-90"
+              >
+                <Camera className="h-4 w-4" />
+                Buka Kamera & Scan QR TV
+              </button>
             )}
 
             <div className="space-y-2 border-t border-[#ede7df] pt-3">
