@@ -3,7 +3,6 @@ import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
 import Markdown from 'react-markdown';
 import { Bot, Check, Loader2, Send, Sparkles, X } from 'lucide-react';
-import { moneyApi } from '~/modules/glow/api';
 import { formatDateShort, idr } from './format';
 
 export interface MoneyDraftPayload {
@@ -85,57 +84,25 @@ export function MoneyAgentDrawer({ open, onClose, onSaved }: MoneyAgentDrawerPro
       return next;
     });
 
-    let res: { data: unknown; error: string | null } = {
-      data: null,
-      error: 'Jenis draf tidak dikenali',
-    };
-
-    if (draft.kind === 'EXPENSE' && draft.target_coa_id) {
-      res = await moneyApi.createExpense({
-        coa_id: draft.target_coa_id,
-        wallet_coa_id: draft.account_coa_id,
-        gross_amount: draft.amount,
-        discount_amount: draft.discount_amount ?? 0,
-        expense_date: draft.transaction_date,
-        note: draft.note ?? undefined,
+    let errorMessage: string | null = null;
+    try {
+      const response = await fetch(`/api/money/drafts/${encodeURIComponent(draft.draft_id)}/save`, {
+        method: 'POST',
       });
-    } else if (draft.kind === 'INCOME' && draft.target_coa_id) {
-      res = await moneyApi.createIncome({
-        coa_id: draft.target_coa_id,
-        wallet_coa_id: draft.account_coa_id,
-        amount: draft.amount,
-        income_date: draft.transaction_date,
-        note: draft.note ?? undefined,
-      });
-    } else if (draft.kind === 'TRANSFER' && draft.target_coa_id) {
-      res = await moneyApi.transferSavings({
-        from_coa_id: draft.account_coa_id,
-        to_coa_id: draft.target_coa_id,
-        amount: draft.amount,
-        journal_date: draft.transaction_date,
-        description: draft.note ?? undefined,
-      });
-    } else if (draft.kind === 'PAY_BILL' && draft.bill_or_installment_id && draft.period_key) {
-      res = await moneyApi.payBill({
-        bill_or_installment_id: draft.bill_or_installment_id,
-        type: draft.payment_type ?? 'BILL_PAYMENT',
-        period_key: draft.period_key,
-        amount: draft.amount,
-        source_coa_id: draft.account_coa_id,
-        paid_date: draft.transaction_date,
-        description: draft.note ?? undefined,
-      });
-    } else if (draft.kind === 'PAY_ALLOWANCE' && draft.planned_transfer_id && draft.period_key) {
-      res = await moneyApi.executePlannedTransfer({
-        plan_id: draft.planned_transfer_id,
-        period_key: draft.period_key,
-        transfer_date: draft.transaction_date,
-      });
+      const json = (await response.json().catch(() => null)) as {
+        status?: string;
+        error_message?: string | null;
+      } | null;
+      if (!response.ok || json?.status === 'error') {
+        errorMessage = json?.error_message || `Gagal menyimpan (${response.status})`;
+      }
+    } catch {
+      errorMessage = 'Koneksi ke server gagal';
     }
 
-    if (res.error) {
+    if (errorMessage) {
       setDraftStates((prev) => ({ ...prev, [draft.draft_id]: 'DRAFT' }));
-      setDraftErrors((prev) => ({ ...prev, [draft.draft_id]: res.error ?? 'Gagal menyimpan' }));
+      setDraftErrors((prev) => ({ ...prev, [draft.draft_id]: errorMessage! }));
       return;
     }
 
@@ -143,11 +110,12 @@ export function MoneyAgentDrawer({ open, onClose, onSaved }: MoneyAgentDrawerPro
     await onSaved();
   };
 
-  const handleCancelDraft = (draftId: string) => {
-    setDraftStates((prev) => {
-      if ((prev[draftId] ?? 'DRAFT') !== 'DRAFT') return prev;
-      return { ...prev, [draftId]: 'CANCELLED' };
-    });
+  const handleCancelDraft = async (draftId: string) => {
+    if ((draftStates[draftId] ?? 'DRAFT') !== 'DRAFT') return;
+    setDraftStates((prev) => ({ ...prev, [draftId]: 'CANCELLED' }));
+    void fetch(`/api/money/drafts/${encodeURIComponent(draftId)}/cancel`, {
+      method: 'POST',
+    }).catch(() => undefined);
   };
 
   return (
