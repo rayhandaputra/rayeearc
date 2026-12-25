@@ -22,9 +22,21 @@ async function checkMoneySession(request: Request): Promise<boolean> {
 
 export const loader: LoaderFunction = async ({ request }) => {
   const permissions = await getPermissions(request);
+  const pathname = new URL(request.url).pathname;
+
+  if (pathname === '/glow/login') {
+    return Response.json({
+      initial: EMPTY_GLOW_PAYLOAD,
+      permissions,
+    });
+  }
 
   let initial: GlowInitialPayload = EMPTY_GLOW_PAYLOAD;
   if (getApiBaseUrl()) {
+    const ok = await checkMoneySession(request);
+    if (!ok) {
+      throw redirect('/glow/login');
+    }
     try {
       const remote = await api.get<Partial<GlowInitialPayload>>(request, '/glow/bootstrap');
       if (remote && typeof remote === 'object') {
@@ -34,6 +46,9 @@ export const loader: LoaderFunction = async ({ request }) => {
         };
       }
     } catch (error) {
+      if (error instanceof Response && error.status === 401) {
+        throw redirect('/glow/login');
+      }
       void ErrorCatch({ error, code: 500, context: 'glow/loader', request });
     }
   }
