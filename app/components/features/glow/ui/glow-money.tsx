@@ -250,6 +250,16 @@ export function GlowMoneyView() {
         </div>
 
         <div className="flex items-center gap-2">
+          {!isPreRecording && hasOpeningBalance && (
+            <button
+              type="button"
+              onClick={() => setQuickRecordOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#281c1d] px-4 py-2 text-[12.5px] font-semibold text-white hover:opacity-90"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Catat
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setDetailsDrawerOpen(true)}
