@@ -26,7 +26,7 @@ export function ArrearsModal({
 
   const [title, setTitle] = useState('');
   const [amountInput, setAmountInput] = useState('');
-  const [coaId, setCoaId] = useState(selectableCoas[0]?.id ?? 'coa_06');
+  const [coaId, setCoaId] = useState(selectableCoas[0]?.id ?? 'coa_13');
   const [holderUserId, setHolderUserId] = useState(
     defaultUserId || familyMembers[0]?.id || 'usr_husband',
   );
