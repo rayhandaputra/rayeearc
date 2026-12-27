@@ -246,10 +246,12 @@ export const moneyApi = {
       `/bills?status=${status}`,
     ),
   createBill: (body: {
-    kind?: 'RECURRING_BILL' | 'INSTALLMENT';
+    kind?: 'RECURRING_BILL' | 'INSTALLMENT' | 'ARREARS';
     title: string;
     amount?: number;
     due_date?: string;
+    holder_user_id?: string | null;
+    note?: string | null;
     input_mode?: 'PER_MONTH' | 'TOTAL';
     monthly_amount?: number;
     principal_per_month?: number;
@@ -293,6 +295,10 @@ export const moneyApi = {
     paid_date: string;
     description?: string;
     recorded_by?: 'Suami' | 'Istri';
+    gali_lobang?: {
+      source_coa_id: string;
+      target_period_key: string;
+    };
   }) => rootApiRequest('POST', '/bills/pay', body),
   transferSavings: (body: {
     from_coa_id: string;

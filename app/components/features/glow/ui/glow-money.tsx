@@ -21,6 +21,7 @@ import { MoneyAgentDrawer } from './money/MoneyAgentDrawer';
 import { MoneyDetailsDrawer } from './money/MoneyDetailsDrawer';
 import { OpeningBalanceModal } from './money/OpeningBalanceModal';
 import { PaymentModal } from './money/PaymentModal';
+import { ArrearsModal } from './money/ArrearsModal';
 import { QuickRecordModal } from './money/QuickRecordModal';
 import { SalaryTimelineDrawer } from './money/SalaryTimelineDrawer';
 
@@ -44,6 +45,7 @@ export function GlowMoneyView() {
   const [agentDrawerOpen, setAgentDrawerOpen] = useState(false);
   const [detailsDrawerOpen, setDetailsDrawerOpen] = useState(false);
   const [billsDrawerOpen, setBillsDrawerOpen] = useState(false);
+  const [arrearsModalOpen, setArrearsModalOpen] = useState(false);
   const [categoriesDrawerOpen, setCategoriesDrawerOpen] = useState(false);
   const [salaryDrawerOpen, setSalaryDrawerOpen] = useState(false);
   const [debtCcDrawerOpen, setDebtCcDrawerOpen] = useState(false);
@@ -477,13 +479,22 @@ export function GlowMoneyView() {
               )}
             </div>
             {hasOpeningBalance && (
-              <button
-                type="button"
-                onClick={() => setBillsDrawerOpen(true)}
-                className="text-[12.5px] font-medium text-[#6c625f] underline hover:text-[#2b1e20]"
-              >
-                Lihat Semua
-              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setArrearsModalOpen(true)}
+                  className="rounded-xl border border-[#9a3412]/30 bg-[#f0e5de] px-3 py-1 text-[12px] font-semibold text-[#9a3412] hover:bg-[#e6d5ca]"
+                >
+                  + Catat Nunggak
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBillsDrawerOpen(true)}
+                  className="text-[12.5px] font-medium text-[#6c625f] underline hover:text-[#2b1e20]"
+                >
+                  Lihat Semua
+                </button>
+              </div>
             )}
           </div>
 
@@ -497,14 +508,24 @@ export function GlowMoneyView() {
               {(dashboard?.active_bills_and_installments ?? []).map((b) => (
                 <div key={b.id} className="flex items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13.5px] font-medium text-[#2b1e20]">{b.title}</p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="truncate text-[13.5px] font-medium text-[#2b1e20]">{b.title}</p>
+                      {b.bill_type === 'ARREARS' && (
+                        <span className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700">
+                          Nunggak
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[12px] text-[#6c625f]">
-                      {b.installment_kind === 'EXTERNAL_INSTALLMENT'
-                        ? 'Cicilan Bank'
-                        : b.kind === 'INSTALLMENT'
-                          ? 'Cicilan Tabungan'
-                          : 'Tagihan'}{' '}
+                      {b.bill_type === 'ARREARS'
+                        ? 'Dana Nunggak'
+                        : b.installment_kind === 'EXTERNAL_INSTALLMENT'
+                          ? 'Cicilan Bank'
+                          : b.kind === 'INSTALLMENT'
+                            ? 'Cicilan Tabungan'
+                            : 'Tagihan'}{' '}
                       · {formatDateShort(b.due_date)}
+                      {b.note ? ` · ${b.note}` : ''}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
@@ -779,8 +800,18 @@ export function GlowMoneyView() {
         item={payingItem}
         onClose={() => setPayingItem(null)}
         assetCoas={assetCoas}
+        expenseCoas={expenseCoas}
+        activePeriodKey={dashboard?.period?.period_key}
         recordedBy={recordedBy}
         onPaid={() => void refreshDashboard()}
+      />
+      <ArrearsModal
+        open={arrearsModalOpen}
+        onClose={() => setArrearsModalOpen(false)}
+        expenseCoas={expenseCoas}
+        familyMembers={dashboard?.family_members ?? []}
+        defaultUserId={dashboard?.scope?.user_id ?? undefined}
+        onSaved={() => void refreshDashboard()}
       />
       <EditBillModal
         key={editingBillItem?.id ?? 'closed-edit'}

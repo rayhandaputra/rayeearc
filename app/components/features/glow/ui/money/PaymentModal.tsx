@@ -8,14 +8,29 @@ interface PaymentModalProps {
   item: ActiveBillOrInstallment | null;
   onClose: () => void;
   assetCoas: CoaOption[];
+  expenseCoas?: CoaOption[];
+  activePeriodKey?: string;
   recordedBy: 'Suami' | 'Istri';
   onPaid: () => void;
+}
+
+function getNextPeriodKey(periodKey: string): string {
+  const [yStr, mStr] = periodKey.split('-');
+  let year = Number(yStr) || new Date().getFullYear();
+  let month = (Number(mStr) || new Date().getMonth() + 1) + 1;
+  if (month > 12) {
+    month = 1;
+    year += 1;
+  }
+  return `${year}-${String(month).padStart(2, '0')}`;
 }
 
 export function PaymentModal({
   item,
   onClose,
   assetCoas,
+  expenseCoas = [],
+  activePeriodKey,
   recordedBy,
   onPaid,
 }: PaymentModalProps) {
@@ -32,6 +47,14 @@ export function PaymentModal({
   const [paidDate, setPaidDate] = useState(todayIso);
   const [feeInput, setFeeInput] = useState('');
   const [feePaidFrom, setFeePaidFrom] = useState<'LIMIT' | 'BANK'>('LIMIT');
+  const budgetSources = expenseCoas.filter(
+    (c) => !c.is_parent && (c.effective_budget ?? c.monthly_budget ?? 0) > 0,
+  );
+  const currentCycleKey = activePeriodKey || item?.period_key || todayIso.slice(0, 7);
+  const nextCycleKey = getNextPeriodKey(currentCycleKey);
+  const [useGaliLobang, setUseGaliLobang] = useState(false);
+  const [galiSourceCoaId, setGaliSourceCoaId] = useState(budgetSources[0]?.id ?? '');
+  const [galiTargetPeriod, setGaliTargetPeriod] = useState(nextCycleKey);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -86,6 +109,14 @@ export function PaymentModal({
       paid_date: paidDate,
       description: item.title,
       recorded_by: recordedBy,
+      ...(item.kind === 'BILL' && useGaliLobang && galiSourceCoaId
+        ? {
+            gali_lobang: {
+              source_coa_id: galiSourceCoaId,
+              target_period_key: galiTargetPeriod,
+            },
+          }
+        : {}),
     });
 
     setSubmitting(false);
@@ -239,6 +270,59 @@ export function PaymentModal({
                   </select>
                 </label>
               </div>
+            </div>
+          )}
+
+          {item.kind === 'BILL' && budgetSources.length > 0 && (
+            <div className="rounded-2xl border border-[#e5ded6] bg-white p-3">
+              <label className="flex cursor-pointer items-center gap-2 text-[12px] font-semibold text-[#2b1e20]">
+                <input
+                  type="checkbox"
+                  checked={useGaliLobang}
+                  onChange={(e) => setUseGaliLobang(e.target.checked)}
+                  className="h-4 w-4 accent-[#9a3412]"
+                />
+                Gali Lobang Tutup Lobang (Potong Jatah Anggaran)
+              </label>
+              {useGaliLobang && (
+                <div className="mt-2.5 flex flex-col gap-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="flex flex-col gap-1 text-[11px] font-medium text-[#4a413e]">
+                      Pinjam dari Anggaran
+                      <select
+                        value={galiSourceCoaId}
+                        onChange={(e) => setGaliSourceCoaId(e.target.value)}
+                        className="rounded-xl border border-[#dfd7cf] bg-[#faf8f5] px-2 py-1.5 text-[12px] text-[#2b1e20] outline-none"
+                      >
+                        {budgetSources.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name} ({idr(c.effective_budget ?? c.monthly_budget ?? 0)})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="flex flex-col gap-1 text-[11px] font-medium text-[#4a413e]">
+                      Potong di Siklus
+                      <select
+                        value={galiTargetPeriod}
+                        onChange={(e) => setGaliTargetPeriod(e.target.value)}
+                        className="rounded-xl border border-[#dfd7cf] bg-[#faf8f5] px-2 py-1.5 text-[12px] text-[#2b1e20] outline-none"
+                      >
+                        <option value={nextCycleKey}>Siklus Depan ({nextCycleKey})</option>
+                        <option value={currentCycleKey}>Siklus Ini ({currentCycleKey})</option>
+                      </select>
+                    </label>
+                  </div>
+                  <p className="text-[11px] text-[#9a3412]">
+                    Jatah{' '}
+                    <strong>
+                      {budgetSources.find((c) => c.id === galiSourceCoaId)?.name ?? 'anggaran'}
+                    </strong>{' '}
+                    siklus <strong>{galiTargetPeriod}</strong> akan otomatis berkurang{' '}
+                    <strong>{idr(parsedAmount)}</strong>.
+                  </p>
+                </div>
+              )}
             </div>
           )}
 

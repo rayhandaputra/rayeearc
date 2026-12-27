@@ -267,6 +267,8 @@ export interface CoaOption {
   fund_holder_name?: string | null;
   fund_holder_label?: string | null;
   is_family_budget?: boolean;
+  adjustment_amount?: number;
+  adjustment_reasons?: string[];
   balance?: number;
 }
 
@@ -289,6 +291,8 @@ export interface CategoryBudgetItem {
   fund_holder_name?: string | null;
   fund_holder_label?: string | null;
   is_family_budget?: boolean;
+  adjustment_amount?: number;
+  adjustment_reasons?: string[];
   balance?: number;
 }
 
@@ -333,6 +337,7 @@ export interface HotMoneySummary {
 export interface ActiveBillOrInstallment {
   id: string;
   kind: 'BILL' | 'INSTALLMENT';
+  bill_type?: 'REGULAR' | 'ARREARS';
   installment_kind?: 'INTERNAL_DEBT' | 'EXTERNAL_INSTALLMENT';
   payment_type?: 'BILL_PAYMENT' | 'DEBT_INSTALLMENT';
   title: string;
@@ -344,6 +349,8 @@ export interface ActiveBillOrInstallment {
   status: 'unpaid' | 'paid';
   loan_journal_id?: string;
   coa_id?: string | null;
+  holder_user_id?: string | null;
+  note?: string | null;
   tenor?: number;
   start_period?: string;
   end_period?: string;
