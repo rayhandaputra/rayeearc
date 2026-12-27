@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ListFilter,
+  NotebookPen,
   Pencil,
   Plus,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ import { MoneyDetailsDrawer } from './money/MoneyDetailsDrawer';
 import { OpeningBalanceModal } from './money/OpeningBalanceModal';
 import { PaymentModal } from './money/PaymentModal';
 import { ArrearsModal } from './money/ArrearsModal';
+import { FeatureNotesDrawer } from './money/FeatureNotesDrawer';
 import { QuickRecordModal } from './money/QuickRecordModal';
 import { SalaryTimelineDrawer } from './money/SalaryTimelineDrawer';
 
@@ -46,6 +48,7 @@ export function GlowMoneyView() {
   const [detailsDrawerOpen, setDetailsDrawerOpen] = useState(false);
   const [billsDrawerOpen, setBillsDrawerOpen] = useState(false);
   const [arrearsModalOpen, setArrearsModalOpen] = useState(false);
+  const [featureNotesOpen, setFeatureNotesOpen] = useState(false);
   const [categoriesDrawerOpen, setCategoriesDrawerOpen] = useState(false);
   const [salaryDrawerOpen, setSalaryDrawerOpen] = useState(false);
   const [debtCcDrawerOpen, setDebtCcDrawerOpen] = useState(false);
@@ -272,6 +275,14 @@ export function GlowMoneyView() {
           >
             <Bot className="h-3.5 w-3.5" />
             Tanya AI
+          </button>
+          <button
+            type="button"
+            onClick={() => setFeatureNotesOpen(true)}
+            className="flex items-center gap-1.5 rounded-full border border-[#e3dcd5] bg-white px-3.5 py-2 text-[12.5px] font-semibold text-[#2b1e20] hover:bg-[#efeae4]"
+          >
+            <NotebookPen className="h-3.5 w-3.5" />
+            Ide Fitur
           </button>
           <button
             type="button"
@@ -812,6 +823,10 @@ export function GlowMoneyView() {
         familyMembers={dashboard?.family_members ?? []}
         defaultUserId={dashboard?.scope?.user_id ?? undefined}
         onSaved={() => void refreshDashboard()}
+      />
+      <FeatureNotesDrawer
+        open={featureNotesOpen}
+        onClose={() => setFeatureNotesOpen(false)}
       />
       <EditBillModal
         key={editingBillItem?.id ?? 'closed-edit'}

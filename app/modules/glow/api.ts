@@ -415,4 +415,24 @@ export const moneyApi = {
       `/journals/${encodeURIComponent(id)}/reverse`,
       reversalDate ? { reversal_date: reversalDate } : {},
     ),
+  listFeatureNotes: () =>
+    rootApiRequest<
+      Array<{
+        id: string;
+        title: string;
+        detail: string | null;
+        category: string;
+        is_done: boolean;
+        created_on: string;
+        modified_on: string;
+      }>
+    >('GET', '/money/feature-notes'),
+  createFeatureNote: (body: { title: string; detail?: string | null; category?: string }) =>
+    rootApiRequest('POST', '/money/feature-notes', body),
+  updateFeatureNote: (
+    id: string,
+    patch: { title?: string; detail?: string | null; category?: string; is_done?: boolean },
+  ) => rootApiRequest('PATCH', `/money/feature-notes/${encodeURIComponent(id)}`, patch),
+  deleteFeatureNote: (id: string) =>
+    rootApiRequest('DELETE', `/money/feature-notes/${encodeURIComponent(id)}`),
 };
