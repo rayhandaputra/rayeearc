@@ -97,10 +97,11 @@ export function MobileMoneyOverviewTab({
   const spendPct =
     totalBudgetAll > 0 ? Math.min(999, Math.round((data.summary.total_spending / totalBudgetAll) * 100)) : 0;
 
+  const familyBillsOnly = data.active_bills.filter((b) => !b.holder_user_id);
   const totalBillsPlanned =
     data.summary.total_bills + data.summary.total_installments > 0
       ? data.summary.total_bills + data.summary.total_installments
-      : data.active_bills.reduce((s, b) => s + (b.original_amount ?? b.amount), 0);
+      : familyBillsOnly.reduce((s, b) => s + (b.original_amount ?? b.amount), 0);
 
   const heroAmt = isSalaryProjected
     ? (data.salary_metrics?.remaining_from_salary_only ?? data.projection?.projected_net_surplus ?? 0)
