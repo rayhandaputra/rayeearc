@@ -110,6 +110,38 @@ export function MoneyAgentDrawer({ open, onClose, onSaved }: MoneyAgentDrawerPro
     await onSaved();
   };
 
+  const handleSaveAllDrafts = async (drafts: MoneyDraftPayload[]) => {
+    const pending = drafts.filter((d) => (draftStates[d.draft_id] ?? 'DRAFT') === 'DRAFT');
+    if (pending.length === 0) return;
+    let savedAny = false;
+    for (const draft of pending) {
+      setDraftStates((prev) => ({ ...prev, [draft.draft_id]: 'SAVING' }));
+      try {
+        const res = await fetch(`/api/money/drafts/${encodeURIComponent(draft.draft_id)}/save`, {
+          method: 'POST',
+        });
+        const json = (await res.json().catch(() => null)) as {
+          status?: string;
+          error_message?: string | null;
+        } | null;
+        if (!res.ok || json?.status === 'error') {
+          setDraftStates((prev) => ({ ...prev, [draft.draft_id]: 'DRAFT' }));
+          setDraftErrors((prev) => ({
+            ...prev,
+            [draft.draft_id]: json?.error_message || `Gagal menyimpan (${res.status})`,
+          }));
+        } else {
+          setDraftStates((prev) => ({ ...prev, [draft.draft_id]: 'SAVED' }));
+          savedAny = true;
+        }
+      } catch {
+        setDraftStates((prev) => ({ ...prev, [draft.draft_id]: 'DRAFT' }));
+        setDraftErrors((prev) => ({ ...prev, [draft.draft_id]: 'Koneksi ke server gagal' }));
+      }
+    }
+    if (savedAny) await onSaved();
+  };
+
   const handleCancelDraft = async (draftId: string) => {
     if ((draftStates[draftId] ?? 'DRAFT') !== 'DRAFT') return;
     setDraftStates((prev) => ({ ...prev, [draftId]: 'CANCELLED' }));
@@ -184,16 +216,25 @@ export function MoneyAgentDrawer({ open, onClose, onSaved }: MoneyAgentDrawerPro
                       state?: string;
                       output?: { ok?: boolean; draft?: MoneyDraftPayload };
                     };
-                    const isDraftTool =
-                      p.type === 'tool-createTransactionDraft' ||
-                      (p.type === 'dynamic-tool' && p.toolName === 'createTransactionDraft');
-                    if (isDraftTool && p.state === 'output-available' && p.output?.ok && p.output.draft) {
+                    const isToolPart =
+                      typeof p.type === 'string' &&
+                      (p.type.startsWith('tool-') || p.type === 'dynamic-tool');
+                    if (
+                      isToolPart &&
+                      p.state === 'output-available' &&
+                      p.output?.ok &&
+                      p.output.draft?.draft_id
+                    ) {
                       return p.output.draft;
                     }
                     return null;
                   })
                   .filter((d): d is MoneyDraftPayload => d !== null)
               : [];
+
+            const pendingDraftCount = draftOutputs.filter(
+              (d) => (draftStates[d.draft_id] ?? 'DRAFT') === 'DRAFT',
+            ).length;
 
             return (
               <div key={message.id} className="space-y-2">
@@ -228,6 +269,16 @@ export function MoneyAgentDrawer({ open, onClose, onSaved }: MoneyAgentDrawerPro
                       )}
                     </div>
                   </div>
+                )}
+
+                {pendingDraftCount >= 2 && (
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveAllDrafts(draftOutputs)}
+                    className="w-full rounded-xl bg-[#065f46] py-2 text-xs font-semibold text-white shadow-sm hover:opacity-95"
+                  >
+                    Simpan Semua ({pendingDraftCount} Draf)
+                  </button>
                 )}
 
                 {draftOutputs.map((draft) => {
