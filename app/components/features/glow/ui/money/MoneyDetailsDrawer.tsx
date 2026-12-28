@@ -213,6 +213,120 @@ export function MoneyDetailsDrawer({
             </div>
           )}
 
+          {/* Proyeksi Anggaran & Mutasi Periode */}
+          {!isPreRecording && (dashboard?.coas?.length ?? 0) > 0 && (() => {
+            const budgetRows = (dashboard?.coas ?? [])
+              .filter(
+                (c) =>
+                  c.type === 'EXPENSE' &&
+                  !c.parent_id &&
+                  ((c.effective_budget ?? 0) > 0 ||
+                    (c.actual_spent ?? 0) > 0 ||
+                    (c.adjustment_amount ?? 0) !== 0) &&
+                  (scopeMode === 'family' ||
+                    (c.fund_holder_user_id === scopeUserId && !c.is_family_budget)),
+              )
+              .map((c) => {
+                const eff = c.effective_budget ?? c.monthly_budget ?? 0;
+                const spent = c.actual_spent ?? 0;
+                const adj = c.adjustment_amount ?? 0;
+                const remaining = eff - spent;
+                const hasActivity = spent > 0 || adj !== 0;
+                return {
+                  ...c,
+                  eff,
+                  spent,
+                  adj,
+                  remaining,
+                  hasActivity,
+                  holder: c.is_family_budget ? 'Bersama' : (c.fund_holder_label ?? 'Keluarga'),
+                };
+              })
+              .sort(
+                (a, b) =>
+                  Number(b.hasActivity) - Number(a.hasActivity) || b.eff - a.eff,
+              );
+
+            if (budgetRows.length === 0) return null;
+
+            return (
+              <div className="space-y-2.5 rounded-2xl border border-[#e5ded6] bg-white p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <FolderKanban className="h-4 w-4 text-[#6c625f]" />
+                    <h3 className="text-[13.5px] font-semibold text-[#2b1e20]">
+                      Proyeksi Anggaran &amp; Mutasi Periode
+                    </h3>
+                  </div>
+                  <span className="text-[11px] text-[#8b817c]">
+                    {budgetRows.filter((b) => b.hasActivity).length} aktif
+                  </span>
+                </div>
+                {dashboard?.salary?.status === 'PROJECTED' && (
+                  <p className="text-[11.5px] text-[#6c625f]">
+                    Gaji periode ini belum masuk. Mutasi &amp; penyesuaian di bawah sudah memotong proyeksi sisa anggaran.
+                  </p>
+                )}
+                <div className="space-y-2">
+                  {budgetRows.map((b) => (
+                    <div
+                      key={b.id}
+                      className={`rounded-xl border px-3 py-2 text-[12px] ${
+                        b.hasActivity
+                          ? 'border-[#e4c8b8] bg-[#fdf9f6]'
+                          : 'border-[#efe9e2] bg-[#faf8f5]'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-semibold text-[#2b1e20]">{b.name}</span>
+                            <span className="rounded-full bg-[#efeae4] px-1.5 py-0.5 text-[10px] text-[#6c625f]">
+                              {b.holder}
+                            </span>
+                          </div>
+                          {b.hasActivity && (
+                            <p className="mt-0.5 text-[11px] text-[#8b4a2b]">
+                              {[
+                                b.spent > 0 ? `Terpakai ${idr(b.spent)}` : null,
+                                b.adj !== 0
+                                  ? `Penyesuaian ${b.adj < 0 ? '−' : '+'}${idr(Math.abs(b.adj))}`
+                                  : null,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                              {(b.adjustment_reasons?.length ?? 0) > 0
+                                ? ` (${b.adjustment_reasons!.join('; ')})`
+                                : ''}
+                            </p>
+                          )}
+                        </div>
+                        <div className="shrink-0 text-right tabular-nums">
+                          <p
+                            className={`font-semibold ${
+                              b.remaining < 0
+                                ? 'text-red-700'
+                                : b.hasActivity
+                                  ? 'text-[#9a3412]'
+                                  : 'text-[#2b1e20]'
+                            }`}
+                          >
+                            {b.hasActivity ? `Sisa ${idr(b.remaining)}` : idr(b.eff)}
+                          </p>
+                          {b.hasActivity && (
+                            <p className="text-[10.5px] text-[#8b817c]">
+                              dari {idr(b.eff)}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Kartu Kredit (Uang Panas) */}
           {hotMoney && (
             <div className="rounded-2xl border border-[#e5ded6] bg-white p-4">

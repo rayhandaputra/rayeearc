@@ -193,6 +193,73 @@ export function MobileMoneyProjectionTab({
                     cls="text-[#b91c1c]"
                   />
                 )}
+                {(selected.budgets_detail?.length ?? 0) > 0 && (
+                  <div className="mt-2 rounded-2xl border border-[#e5ece8] bg-white p-3">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-[12px] font-bold text-[#111827]">
+                        Rincian Anggaran &amp; Mutasi Periode
+                      </span>
+                      <span className="text-[10.5px] font-semibold text-[#78716c]">
+                        {selected.budgets_detail!.filter((b) => b.has_activity).length} aktif
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      {selected.budgets_detail!.map((b) => (
+                        <div
+                          key={b.id}
+                          className={`rounded-xl border px-2.5 py-2 text-[11.5px] ${
+                            b.has_activity
+                              ? 'border-[#e4c8b8] bg-[#fdf9f6]'
+                              : 'border-[#eef3f0] bg-[#f8faf9]'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1">
+                                <span className="font-semibold text-[#111827]">{b.name}</span>
+                                <span className="rounded-full bg-[#eef3f0] px-1.5 py-0.5 text-[9.5px] font-semibold text-[#57534e]">
+                                  {b.holder_label}
+                                </span>
+                              </div>
+                              {b.has_activity && (
+                                <p className="mt-0.5 text-[10.5px] text-[#9a3412]">
+                                  {[
+                                    b.spent > 0 ? `Pakai ${formatIdr(b.spent, hideAmounts)}` : null,
+                                    b.adjustment_amount !== 0
+                                      ? `Adj ${formatSignedIdr(b.adjustment_amount, hideAmounts)}`
+                                      : null,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                                </p>
+                              )}
+                            </div>
+                            <div className="shrink-0 text-right tabular-nums">
+                              <span
+                                className={`font-bold ${
+                                  b.remaining < 0
+                                    ? 'text-[#b91c1c]'
+                                    : b.has_activity
+                                      ? 'text-[#9a3412]'
+                                      : 'text-[#111827]'
+                                }`}
+                              >
+                                {b.has_activity
+                                  ? `Sisa ${formatIdr(b.remaining, hideAmounts)}`
+                                  : formatIdr(b.effective_budget, hideAmounts)}
+                              </span>
+                              {b.has_activity && (
+                                <p className="text-[10px] text-[#78716c]">
+                                  dari {formatIdr(b.effective_budget, hideAmounts)}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <div className="mt-1 flex items-center justify-between border-t border-[#e5ece8] pt-2.5 text-[14px] font-extrabold">
                   <span className="text-[#111827]">Estimasi Sisa / Defisit</span>
                   <span

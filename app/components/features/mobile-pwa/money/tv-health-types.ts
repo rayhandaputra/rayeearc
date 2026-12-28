@@ -108,6 +108,18 @@ export interface TvProjectionInstallment {
   amount: number;
 }
 
+export interface TvProjectionBudget {
+  id: string;
+  name: string;
+  holder_label: string;
+  base_budget: number;
+  adjustment_amount: number;
+  effective_budget: number;
+  spent: number;
+  remaining: number;
+  has_activity: boolean;
+}
+
 export interface TvMonthlyProjectionItem {
   period_key: string;
   label: string;
@@ -125,6 +137,7 @@ export interface TvMonthlyProjectionItem {
   total_commitment: number;
   net_surplus: number;
   installments_detail: TvProjectionInstallment[];
+  budgets_detail?: TvProjectionBudget[];
   notes: string[];
 }
 
