@@ -236,8 +236,18 @@ export function MoneyAgentDrawer({ open, onClose, onSaved }: MoneyAgentDrawerPro
               (d) => (draftStates[d.draft_id] ?? 'DRAFT') === 'DRAFT',
             ).length;
 
+            const emptyAssistantFallback =
+              !isUser && !isStreaming && !textParts && draftOutputs.length === 0;
+
             return (
               <div key={message.id} className="space-y-2">
+                {emptyAssistantFallback && (
+                  <div className="flex justify-start">
+                    <div className="max-w-[88%] rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800">
+                      Asisten belum memberikan jawaban. Coba kirim ulang atau lengkapi detailnya.
+                    </div>
+                  </div>
+                )}
                 {textParts && (
                   <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
                     <div
@@ -378,7 +388,9 @@ export function MoneyAgentDrawer({ open, onClose, onSaved }: MoneyAgentDrawerPro
           )}
 
           {error && (
-            <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{error.message}</p>
+            <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">
+              {error.message || 'Gagal menghubungi asisten keuangan. Coba lagi.'}
+            </p>
           )}
         </div>
 
