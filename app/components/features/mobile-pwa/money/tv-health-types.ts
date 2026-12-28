@@ -20,6 +20,8 @@ export interface TvActorSummary {
   managed_bills_total?: number;
   managed_total_responsibility?: number;
   managed_total_realized?: number;
+  hidden_bills_total?: number;
+  hidden_bills_count?: number;
   total_spending: number;
   internal_allowance_in: number;
   internal_allowance_out: number;
@@ -126,6 +128,27 @@ export interface TvMonthlyProjectionItem {
   notes: string[];
 }
 
+export interface TvHiddenBillItem {
+  id: string;
+  title: string;
+  amount: number;
+  bill_type: 'REGULAR' | 'ARREARS' | 'INSTALLMENT';
+  due_date: string;
+  holder_user_id: string | null;
+  holder_label: string;
+  executor_user_id: string | null;
+  executor_label: string;
+  is_hidden: boolean;
+  hidden_by_member: boolean;
+}
+
+export interface TvHiddenSummary {
+  hidden_count: number;
+  hidden_total: number;
+  hidden_member_ids: string[];
+  items: TvHiddenBillItem[];
+}
+
 export interface TvSalaryMetrics {
   salary_amount: number;
   extra_income: number;
@@ -182,6 +205,7 @@ export interface TvFamilyHealthPayload {
   actors: TvActorSummary[];
   budget_allocations: TvBudgetAllocation[];
   active_bills: TvBillItem[];
+  hidden_summary?: TvHiddenSummary;
   wallets: TvWalletItem[];
   recent_activities: TvActivityItem[];
   monthly_projection?: TvMonthlyProjectionItem[];

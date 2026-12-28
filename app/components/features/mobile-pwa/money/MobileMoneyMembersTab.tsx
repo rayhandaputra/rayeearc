@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { X } from 'lucide-react';
-import type { TvActorSummary, TvBillItem } from './tv-health-types';
+import { EyeOff, X } from 'lucide-react';
+import type { TvActorSummary, TvBillItem, TvHiddenSummary } from './tv-health-types';
 import { formatIdr, formatSignedIdr, isBillPaid } from './format';
 
 interface MobileMoneyMembersTabProps {
@@ -8,6 +8,7 @@ interface MobileMoneyMembersTabProps {
   totalIncomeFallback: number;
   actors: TvActorSummary[];
   bills: TvBillItem[];
+  hiddenSummary?: TvHiddenSummary;
   hideAmounts: boolean;
 }
 
@@ -16,6 +17,7 @@ export function MobileMoneyMembersTab({
   totalIncomeFallback,
   actors,
   bills,
+  hiddenSummary,
   hideAmounts,
 }: MobileMoneyMembersTabProps) {
   const [selected, setSelected] = useState<TvActorSummary | null>(null);
@@ -92,6 +94,12 @@ export function MobileMoneyMembersTab({
                   <p className="mt-2.5 text-[11px] text-[#57534e]">
                     Saldo Kas Riil: {formatIdr(actor.wallet_balance, hideAmounts)} · Ketuk untuk rincian →
                   </p>
+                  {(actor.hidden_bills_count ?? 0) > 0 && (
+                    <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#f3f4f6] px-2.5 py-0.5 text-[10.5px] font-medium tabular-nums text-[#6b7280]">
+                      <EyeOff className="h-3 w-3" />
+                      Tersembunyi: {formatIdr(actor.hidden_bills_total ?? 0, hideAmounts)} ({actor.hidden_bills_count} item)
+                    </p>
+                  )}
                 </>
               ) : (
                 <>
@@ -115,6 +123,12 @@ export function MobileMoneyMembersTab({
                       : `Sisa jatah ${formatIdr(resp - realized, hideAmounts)}`}{' '}
                     · Ketuk untuk rincian →
                   </p>
+                  {(actor.hidden_bills_count ?? 0) > 0 && (
+                    <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#f3f4f6] px-2.5 py-0.5 text-[10.5px] font-medium tabular-nums text-[#6b7280]">
+                      <EyeOff className="h-3 w-3" />
+                      Tersembunyi: {formatIdr(actor.hidden_bills_total ?? 0, hideAmounts)} ({actor.hidden_bills_count} item)
+                    </p>
+                  )}
                 </>
               )}
             </button>
@@ -224,6 +238,36 @@ export function MobileMoneyMembersTab({
                 </div>
               </>
             )}
+
+            {/* Muted Gray Hidden Debts inside Detail Sheet */}
+            {(() => {
+              const hiddenForActor = (hiddenSummary?.items ?? []).filter((it) =>
+                selected.id === 'FAMILY'
+                  ? true
+                  : it.holder_user_id === selected.id || it.executor_user_id === selected.id,
+              );
+              if (hiddenForActor.length === 0) return null;
+              const hiddenSum = hiddenForActor.reduce((s, it) => s + it.amount, 0);
+              return (
+                <div className="mt-4 rounded-2xl border border-[#e5e7eb] bg-[#f3f4f6] p-3 text-[#6b7280]">
+                  <div className="flex items-center justify-between text-[11.5px] font-bold text-[#4b5563]">
+                    <span className="inline-flex items-center gap-1">
+                      <EyeOff className="h-3.5 w-3.5 text-[#9ca3af]" />
+                      Disembunyikan ({hiddenForActor.length} item)
+                    </span>
+                    <span className="tabular-nums">{formatIdr(hiddenSum, hideAmounts)}</span>
+                  </div>
+                  <div className="mt-2 flex flex-col gap-1">
+                    {hiddenForActor.map((it) => (
+                      <div key={it.id} className="flex justify-between text-[11px] text-[#6b7280]">
+                        <span className="truncate">{it.title}</span>
+                        <span className="shrink-0 tabular-nums">{formatIdr(it.amount, hideAmounts)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}

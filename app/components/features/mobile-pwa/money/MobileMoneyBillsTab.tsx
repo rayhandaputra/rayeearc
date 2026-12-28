@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { CheckCircle2, Flame, Pencil, Plus, X } from 'lucide-react';
-import type { TvActorSummary, TvBillItem } from './tv-health-types';
+import { CheckCircle2, ChevronDown, ChevronUp, Eye, EyeOff, Flame, Pencil, Plus, X } from 'lucide-react';
+import type { TvActorSummary, TvBillItem, TvHiddenSummary } from './tv-health-types';
 import {
   formatActorDisplayName,
   formatIdr,
@@ -12,9 +12,12 @@ import {
 interface MobileMoneyBillsTabProps {
   bills: TvBillItem[];
   actors: TvActorSummary[];
+  hiddenSummary?: TvHiddenSummary;
   hideAmounts: boolean;
   onPayBill: (bill: TvBillItem) => void;
   onEditBill: (bill: TvBillItem) => void;
+  onToggleBillVisibility: (id: string, isHidden: boolean) => Promise<void>;
+  onToggleHiddenMember: (userId: string) => Promise<void>;
   onAddArrears: () => void;
   onManageBills: () => void;
 }
@@ -22,14 +25,19 @@ interface MobileMoneyBillsTabProps {
 export function MobileMoneyBillsTab({
   bills,
   actors,
+  hiddenSummary,
   hideAmounts,
   onPayBill,
   onEditBill,
+  onToggleBillVisibility,
+  onToggleHiddenMember,
   onAddArrears,
   onManageBills,
 }: MobileMoneyBillsTabProps) {
   const [ownerFilter, setOwnerFilter] = useState<string>('FAMILY');
   const [selectedBill, setSelectedBill] = useState<TvBillItem | null>(null);
+  const [showHiddenList, setShowHiddenList] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const members = actors.filter((a) => a.id !== 'FAMILY');
   const filtered = bills.filter((b) => {
@@ -100,6 +108,33 @@ export function MobileMoneyBillsTab({
             <Plus className="h-3.5 w-3.5" />
             Kelola Tagihan
           </button>
+        </div>
+
+        {/* Hide-by-Member Toggle Strip */}
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[#e5ece8] pt-2.5">
+          <span className="text-[10.5px] font-semibold text-[#78716c]">Hide per member:</span>
+          {members.map((m) => {
+            const isHidden = (hiddenSummary?.hidden_member_ids ?? []).includes(m.id);
+            return (
+              <button
+                key={m.id}
+                type="button"
+                disabled={togglingId === m.id}
+                onClick={() => {
+                  setTogglingId(m.id);
+                  void onToggleHiddenMember(m.id).finally(() => setTogglingId(null));
+                }}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-semibold transition-colors ${
+                  isHidden
+                    ? 'bg-[#e5e7eb] text-[#374151]'
+                    : 'border border-[#e5ece8] bg-white text-[#57534e]'
+                }`}
+              >
+                {isHidden ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                {isHidden ? `${m.name} (Disembunyikan)` : m.name}
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -173,6 +208,69 @@ export function MobileMoneyBillsTab({
           })
         )}
       </div>
+
+      {/* Muted Gray Hidden Debts Summary (Detail View) */}
+      {(hiddenSummary?.hidden_count ?? 0) > 0 && (
+        <section className="rounded-[18px] border border-[#e5e7eb] bg-[#f3f4f6] p-3.5 text-[#6b7280]">
+          <button
+            type="button"
+            onClick={() => setShowHiddenList((v) => !v)}
+            className="flex w-full items-center justify-between gap-2 text-left"
+          >
+            <div className="flex items-center gap-2">
+              <EyeOff className="h-4 w-4 shrink-0 text-[#9ca3af]" />
+              <div>
+                <div className="text-[12px] font-bold text-[#4b5563]">
+                  Disembunyikan ({hiddenSummary!.hidden_count} item)
+                </div>
+                <div className="text-[11px] tabular-nums text-[#6b7280]">
+                  Total tersembunyi: {formatIdr(hiddenSummary!.hidden_total, hideAmounts)}
+                </div>
+              </div>
+            </div>
+            {showHiddenList ? (
+              <ChevronUp className="h-4 w-4 text-[#6b7280]" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-[#6b7280]" />
+            )}
+          </button>
+
+          {showHiddenList && (
+            <div className="mt-3 flex flex-col gap-1.5 border-t border-[#e5e7eb] pt-2.5">
+              {hiddenSummary!.items.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between gap-2 rounded-xl bg-white/75 px-3 py-2 text-[#6b7280]"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[12px] font-semibold text-[#4b5563]">
+                      {item.title}
+                    </div>
+                    <div className="text-[10.5px] text-[#9ca3af]">
+                      {formatIdr(item.amount, hideAmounts)} · PJ: {item.executor_label}
+                      {item.hidden_by_member ? ' · Hide per member' : ''}
+                    </div>
+                  </div>
+                  {item.is_hidden && (
+                    <button
+                      type="button"
+                      disabled={togglingId === item.id}
+                      onClick={() => {
+                        setTogglingId(item.id);
+                        void onToggleBillVisibility(item.id, false).finally(() => setTogglingId(null));
+                      }}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#d1d5db] bg-white px-2.5 py-1 text-[10.5px] font-semibold text-[#4b5563]"
+                    >
+                      <Eye className="h-3 w-3" />
+                      Tampilkan
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Bottom Sheet: Schedule 1/N + Bayar / Edit */}
       {selectedBill && (
@@ -260,7 +358,21 @@ export function MobileMoneyBillsTab({
             </div>
 
             {!isBillPaid(selectedBill) && (
-              <div className="mt-4 flex gap-2">
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={togglingId === selectedBill.id}
+                  onClick={() => {
+                    const id = selectedBill.id;
+                    setTogglingId(id);
+                    setSelectedBill(null);
+                    void onToggleBillVisibility(id, true).finally(() => setTogglingId(null));
+                  }}
+                  className="inline-flex items-center justify-center gap-1 rounded-xl border border-[#d1d5db] bg-[#f3f4f6] px-3 py-2.5 text-[12px] font-semibold text-[#4b5563]"
+                >
+                  <EyeOff className="h-3.5 w-3.5" />
+                  Hide
+                </button>
                 <button
                   type="button"
                   onClick={() => {

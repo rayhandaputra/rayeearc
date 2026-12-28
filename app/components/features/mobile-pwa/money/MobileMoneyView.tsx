@@ -173,6 +173,28 @@ export function MobileMoneyView() {
     await refreshAll();
   };
 
+  const handleToggleBillVisibility = async (id: string, isHidden: boolean) => {
+    const res = await moneyApi.setBillVisibility(id, isHidden);
+    if (res.error) {
+      setErrorMsg(res.error);
+      return;
+    }
+    await refreshAll();
+  };
+
+  const handleToggleHiddenMember = async (userId: string) => {
+    const current = health?.hidden_summary?.hidden_member_ids ?? [];
+    const next = current.includes(userId)
+      ? current.filter((x) => x !== userId)
+      : [...current, userId];
+    const res = await moneyApi.setHiddenBillMembers(next);
+    if (res.error) {
+      setErrorMsg(res.error);
+      return;
+    }
+    await refreshAll();
+  };
+
   if (useLegacyView) {
     return (
       <div className="mx-auto max-w-3xl px-3 pt-4">
@@ -338,9 +360,12 @@ export function MobileMoneyView() {
               <MobileMoneyBillsTab
                 bills={health.active_bills}
                 actors={health.actors}
+                hiddenSummary={health.hidden_summary}
                 hideAmounts={hideAmounts}
                 onPayBill={(b) => setPayingItem(toActionBill(b))}
                 onEditBill={(b) => setEditingBillItem(toActionBill(b))}
+                onToggleBillVisibility={handleToggleBillVisibility}
+                onToggleHiddenMember={handleToggleHiddenMember}
                 onAddArrears={() => setArrearsModalOpen(true)}
                 onManageBills={() => setBillsDrawerOpen(true)}
               />
@@ -363,6 +388,7 @@ export function MobileMoneyView() {
                 totalIncomeFallback={health.summary.total_income}
                 actors={health.actors}
                 bills={health.active_bills}
+                hiddenSummary={health.hidden_summary}
                 hideAmounts={hideAmounts}
               />
             )}

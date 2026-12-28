@@ -435,6 +435,10 @@ export const moneyApi = {
   ) => rootApiRequest('PATCH', `/money/feature-notes/${encodeURIComponent(id)}`, patch),
   deleteFeatureNote: (id: string) =>
     rootApiRequest('DELETE', `/money/feature-notes/${encodeURIComponent(id)}`),
+  setBillVisibility: (id: string, is_hidden: boolean) =>
+    rootApiRequest('PATCH', `/bills/${encodeURIComponent(id)}/visibility`, { is_hidden }),
+  setHiddenBillMembers: (hidden_member_ids: string[]) =>
+    rootApiRequest('PUT', '/bills/hidden-members', { hidden_member_ids }),
   getFamilyHealth: (
     year?: number,
     month?: number,
