@@ -108,6 +108,7 @@ function MobilePwaShellInner() {
   const path = location.pathname;
   const title = PAGE_TITLES[path] ?? 'RayeeArc';
   const isNotebook = path === '/glow/notebook';
+  const isMoneyHome = path === '/glow/money' || path.startsWith('/glow/money/');
 
   const navItems = [
     { to: '/glow/money', label: 'Keuangan', icon: Wallet, active: path.startsWith('/glow/money') },
@@ -125,72 +126,74 @@ function MobilePwaShellInner() {
 
   return (
     <div
-      className="min-h-screen bg-[#f4efe8] pb-24 text-[#1c1917]"
+      className="min-h-screen bg-[#f4f7f5] pb-28 text-[#111827]"
       style={{
         fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif",
       }}
     >
-      {/* Mobile-First Top App Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#e6dfd5] bg-[#fcfbf9]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-[960px] items-center justify-between px-4">
-          <button
-            type="button"
-            onClick={() => navigate('/glow/money')}
-            className="flex items-center gap-2.5 text-left"
-          >
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#9a3412] text-xs font-bold text-white shadow-sm">
-              R
-            </div>
-            <div>
-              <div className="text-[14px] font-semibold leading-tight text-[#1c1917]">{title}</div>
-              <div className="text-[10.5px] text-[#78716c]">RayeeArc Keluarga</div>
-            </div>
-          </button>
+      {/* Mobile-First Top App Bar (disembunyikan di /glow/money karena sudah punya green super-app header) */}
+      {!isMoneyHome && (
+        <header className="sticky top-0 z-30 border-b border-emerald-950/8 bg-white/95 backdrop-blur-md">
+          <div className="mx-auto flex h-14 max-w-[960px] items-center justify-between px-4">
+            <button
+              type="button"
+              onClick={() => navigate('/glow/money')}
+              className="flex items-center gap-2.5 text-left"
+            >
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#065f46] text-xs font-bold text-white shadow-sm">
+                R
+              </div>
+              <div>
+                <div className="text-[14px] font-semibold leading-tight text-[#111827]">{title}</div>
+                <div className="text-[10.5px] text-[#6b7280]">RayeeArc Keluarga</div>
+              </div>
+            </button>
 
-          <div className="flex items-center gap-2">
-            {installPrompt && (
+            <div className="flex items-center gap-2">
+              {installPrompt && (
+                <button
+                  type="button"
+                  onClick={() => void handleInstall()}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#065f46] px-3 py-1.5 text-[11.5px] font-semibold text-white shadow-sm"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Install App
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={() => void handleInstall()}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#9a3412] px-3 py-1.5 text-[11.5px] font-semibold text-white shadow-sm"
+                onClick={() => navigate('/glow/tv-pair')}
+                title="Scan QR Login TV"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-emerald-950/10 bg-white text-[#374151] hover:bg-emerald-50"
               >
-                <Download className="h-3.5 w-3.5" />
-                Install App
+                <QrCode className="h-4 w-4" />
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={() => navigate('/glow/tv-pair')}
-              title="Scan QR Login TV"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#e6dfd5] bg-white text-[#57534e] hover:bg-[#f7f3ed]"
-            >
-              <QrCode className="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              title="Keluar"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#e6dfd5] bg-white text-[#57534e] hover:bg-[#f7f3ed]"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                title="Keluar"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-emerald-950/10 bg-white text-[#374151] hover:bg-emerald-50"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       {/* Main Content */}
-      <main className="mx-auto max-w-[960px] px-3 pt-4 sm:px-6">
+      <main className={isMoneyHome ? 'mx-auto max-w-[560px]' : 'mx-auto max-w-[960px] px-3 pt-4 sm:px-6'}>
         {isNotebook ? <GlowNotebookView /> : <Outlet />}
       </main>
 
-      {/* Mobile-First Bottom Navigation */}
+      {/* Floating Pill Bottom Navigation (Careem-style) */}
       <nav
         aria-label="Navigasi utama"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e6dfd5] bg-[#fcfbf9]/95 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md"
+        className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 px-3"
       >
-        <div className="mx-auto grid max-w-[520px] grid-cols-4 gap-1">
+        <div className="pointer-events-auto mx-auto grid max-w-[460px] grid-cols-4 gap-1 rounded-full border border-emerald-950/8 bg-white/95 p-1.5 shadow-[0_8px_30px_rgba(6,78,59,0.12)] backdrop-blur-md">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -201,10 +204,10 @@ function MobilePwaShellInner() {
                   setMoreOpen(false);
                   navigate(item.to);
                 }}
-                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-[11px] font-medium transition-colors ${
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-2 text-[10.5px] font-semibold transition-colors ${
                   item.active
-                    ? 'bg-[#9a3412]/10 font-semibold text-[#9a3412]'
-                    : 'text-[#78716c] hover:text-[#1c1917]'
+                    ? 'bg-[#d7f5e5] text-[#064e3b]'
+                    : 'text-[#6b7280] hover:text-[#111827]'
                 }`}
               >
                 <Icon className="h-4.5 w-4.5" />
@@ -216,10 +219,10 @@ function MobilePwaShellInner() {
           <button
             type="button"
             onClick={() => setMoreOpen((v) => !v)}
-            className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-[11px] font-medium transition-colors ${
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-2 text-[10.5px] font-semibold transition-colors ${
               moreOpen
-                ? 'bg-[#9a3412]/10 font-semibold text-[#9a3412]'
-                : 'text-[#78716c] hover:text-[#1c1917]'
+                ? 'bg-[#d7f5e5] text-[#064e3b]'
+                : 'text-[#6b7280] hover:text-[#111827]'
             }`}
           >
             <LayoutGrid className="h-4.5 w-4.5" />

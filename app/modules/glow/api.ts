@@ -435,4 +435,17 @@ export const moneyApi = {
   ) => rootApiRequest('PATCH', `/money/feature-notes/${encodeURIComponent(id)}`, patch),
   deleteFeatureNote: (id: string) =>
     rootApiRequest('DELETE', `/money/feature-notes/${encodeURIComponent(id)}`),
+  getFamilyHealth: (
+    year?: number,
+    month?: number,
+    mode: 'family' | 'person' = 'family',
+  ) => {
+    const q = new URLSearchParams({ mode });
+    if (year) q.set('year', String(year));
+    if (month) q.set('month', String(month));
+    return rootApiRequest<import('~/components/features/mobile-pwa/money/tv-health-types').TvFamilyHealthPayload>(
+      'GET',
+      `/tv/family-health?${q.toString()}`,
+    );
+  },
 };
