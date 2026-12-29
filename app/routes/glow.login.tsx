@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { isGoogleSsoConfigured, signInWithGoogleIdToken } from '~/modules/auth/firebase-google';
 import { moneyApi } from '~/modules/glow/api';
 
 export { loginLoader as loader } from '~/modules/glow/server';
@@ -70,6 +71,38 @@ export default function GlowLoginPage() {
             className="mt-1 w-full rounded-xl bg-[#281c1d] py-2.5 text-[13px] font-semibold text-[#fffcfa] disabled:opacity-50"
           >
             {loading ? 'Masuk...' : 'Masuk ke Portal'}
+          </button>
+
+          <button
+            type="button"
+            disabled={loading}
+            onClick={async () => {
+              setLoading(true);
+              setErrorMsg(null);
+              const { idToken, error } = await signInWithGoogleIdToken();
+              if (error || !idToken) {
+                setLoading(false);
+                setErrorMsg(error ?? 'Gagal login dengan Google.');
+                return;
+              }
+              const res = await fetch('/api/auth/firebase-google', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id_token: idToken }),
+              });
+              const json = (await res.json().catch(() => null)) as {
+                error_message?: string | null;
+              } | null;
+              setLoading(false);
+              if (!res.ok) {
+                setErrorMsg(json?.error_message || `Login Google gagal (${res.status})`);
+                return;
+              }
+              window.location.assign(safeNext);
+            }}
+            className="w-full rounded-xl border border-[#dfd7cf] bg-white py-2.5 text-[13px] font-semibold text-[#2b1e20] hover:bg-[#f5f2ec] disabled:opacity-50"
+          >
+            {isGoogleSsoConfigured() ? 'Masuk cepat dengan Google' : 'Masuk dengan Google (perlu Client ID)'}
           </button>
         </form>
 

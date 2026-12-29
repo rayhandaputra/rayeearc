@@ -6,6 +6,7 @@ import {
   Briefcase,
   Calendar,
   Download,
+  Fingerprint,
   LayoutGrid,
   LogOut,
   QrCode,
@@ -17,7 +18,15 @@ import {
 import type { GlowInitialPayload } from '~/components/features/glow/types';
 import { GlowProvider, useGlowStore } from '~/components/features/glow/ui/glow-context';
 import { GlowNotebookView } from '~/components/features/glow/ui/glow-notebook';
+import {
+  disableBiometricLock,
+  enableBiometricLock,
+  isBiometricLockEnabled,
+  isBiometricSupported,
+  verifyBiometricUnlock,
+} from '~/modules/auth/biometric-lock';
 import { moneyApi } from '~/modules/glow/api';
+import { GlowSettingsCatalog } from './GlowSettingsCatalog';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -42,6 +51,9 @@ function MobilePwaShellInner() {
 
   const [moreOpen, setMoreOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [bioLocked, setBioLocked] = useState(() => isBiometricLockEnabled());
+  const [bioEnabled, setBioEnabled] = useState(() => isBiometricLockEnabled());
+  const [bioMsg, setBioMsg] = useState<string | null>(null);
 
   const requestNotificationAccess = async () => {
     if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
@@ -231,7 +243,36 @@ function MobilePwaShellInner() {
         </div>
       </nav>
 
-      {/* Productive Menus Sheet */}
+      {/* Biometric Lock Overlay */}
+      {bioLocked && (
+        <div className="fixed inset-0 z-[80] flex flex-col items-center justify-center bg-[#FAF6F0] p-6 text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#FBEAE3] text-[#A63D17]">
+            <Fingerprint className="h-8 w-8" />
+          </div>
+          <h2 className="mt-4 text-[18px] font-bold text-[#2B1E20]">Catatu Terkunci</h2>
+          <p className="mt-1 text-[12.5px] text-[#6C625F]">
+            Gunakan Sidik Jari / Face ID untuk membuka aplikasi.
+          </p>
+          {bioMsg && <p className="mt-2 text-[11.5px] text-red-700">{bioMsg}</p>}
+          <button
+            type="button"
+            onClick={async () => {
+              const res = await verifyBiometricUnlock();
+              if (res.ok) {
+                setBioLocked(false);
+                setBioMsg(null);
+              } else {
+                setBioMsg(res.error || 'Verifikasi biometrik gagal.');
+              }
+            }}
+            className="mt-5 rounded-full bg-[#A63D17] px-6 py-2.5 text-[13px] font-semibold text-white shadow-sm"
+          >
+            Buka dengan Biometrik
+          </button>
+        </div>
+      )}
+
+      {/* Productive Menus & Settings Catalog Sheet */}
       {moreOpen && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 pb-20 sm:items-center sm:pb-3"
@@ -242,7 +283,9 @@ function MobilePwaShellInner() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between">
-              <span className="text-[14px] font-semibold text-[#1c1917]">Menu Produktif</span>
+              <span className="text-[14px] font-semibold text-[#1c1917]">
+                Pengaturan &amp; Katalog Fitur
+              </span>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
@@ -251,30 +294,31 @@ function MobilePwaShellInner() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              {extraMenus.map((m) => {
-                const Icon = m.icon;
-                const active = path === m.to;
-                return (
-                  <button
-                    key={m.to}
-                    type="button"
-                    onClick={() => {
-                      setMoreOpen(false);
-                      navigate(m.to);
-                    }}
-                    className={`flex items-center gap-2.5 rounded-2xl border px-3.5 py-3 text-left text-[12.5px] font-medium transition-colors ${
-                      active
-                        ? 'border-[#9a3412] bg-[#9a3412]/10 text-[#9a3412]'
-                        : 'border-[#e6dfd5] bg-white text-[#1c1917] hover:bg-[#f7f3ed]'
-                    }`}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span>{m.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <GlowSettingsCatalog
+              currentPath={location.pathname}
+              biometricSupported={isBiometricSupported()}
+              biometricEnabled={bioEnabled}
+              biometricMessage={bioMsg}
+              onToggleBiometric={async () => {
+                if (bioEnabled) {
+                  disableBiometricLock();
+                  setBioEnabled(false);
+                  setBioMsg('Kunci biometrik dimatikan.');
+                } else {
+                  const res = await enableBiometricLock('Pengguna Catatu');
+                  if (res.ok) {
+                    setBioEnabled(true);
+                    setBioMsg('Kunci biometrik aktif di perangkat ini.');
+                  } else {
+                    setBioMsg(res.error ?? 'Gagal mengaktifkan.');
+                  }
+                }
+              }}
+              onNavigate={(route) => {
+                setMoreOpen(false);
+                navigate(route);
+              }}
+            />
           </div>
         </div>
       )}
