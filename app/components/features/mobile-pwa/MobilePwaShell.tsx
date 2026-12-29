@@ -23,9 +23,10 @@ import {
   enableBiometricLock,
   isBiometricLockEnabled,
   isBiometricSupported,
-  verifyBiometricUnlock,
+  shouldShowLockGate,
 } from '~/modules/auth/biometric-lock';
 import { moneyApi } from '~/modules/glow/api';
+import { CatatuLockGate } from './CatatuLockGate';
 import { GlowSettingsCatalog } from './GlowSettingsCatalog';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -51,9 +52,29 @@ function MobilePwaShellInner() {
 
   const [moreOpen, setMoreOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [bioLocked, setBioLocked] = useState(() => isBiometricLockEnabled());
+  const [bioLocked, setBioLocked] = useState(() => shouldShowLockGate());
   const [bioEnabled, setBioEnabled] = useState(() => isBiometricLockEnabled());
   const [bioMsg, setBioMsg] = useState<string | null>(null);
+  const [gateUser, setGateUser] = useState<{ name: string; email: string }>({
+    name: 'Suami',
+    email: 'suami@keluarga.id',
+  });
+
+  useEffect(() => {
+    if (!bioLocked) return;
+    void fetch('/api/auth/me')
+      .then((r) => r.json().catch(() => null))
+      .then((json: { data?: { user?: { name?: string; member_label?: string } }; user?: { name?: string; member_label?: string } } | null) => {
+        const u = json?.data?.user ?? json?.user;
+        if (u?.member_label || u?.name) {
+          setGateUser({
+            name: u.member_label || u.name || 'Suami',
+            email: u.member_label?.toLowerCase() === 'istri' ? 'istri@keluarga.id' : 'suami@keluarga.id',
+          });
+        }
+      })
+      .catch(() => undefined);
+  }, [bioLocked]);
 
   const requestNotificationAccess = async () => {
     if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
@@ -243,33 +264,17 @@ function MobilePwaShellInner() {
         </div>
       </nav>
 
-      {/* Biometric Lock Overlay */}
+      {/* Biometric + 4-Digit PIN Lock Gate */}
       {bioLocked && (
-        <div className="fixed inset-0 z-[80] flex flex-col items-center justify-center bg-[#FAF6F0] p-6 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#FBEAE3] text-[#A63D17]">
-            <Fingerprint className="h-8 w-8" />
-          </div>
-          <h2 className="mt-4 text-[18px] font-bold text-[#2B1E20]">Catatu Terkunci</h2>
-          <p className="mt-1 text-[12.5px] text-[#6C625F]">
-            Gunakan Sidik Jari / Face ID untuk membuka aplikasi.
-          </p>
-          {bioMsg && <p className="mt-2 text-[11.5px] text-red-700">{bioMsg}</p>}
-          <button
-            type="button"
-            onClick={async () => {
-              const res = await verifyBiometricUnlock();
-              if (res.ok) {
-                setBioLocked(false);
-                setBioMsg(null);
-              } else {
-                setBioMsg(res.error || 'Verifikasi biometrik gagal.');
-              }
-            }}
-            className="mt-5 rounded-full bg-[#A63D17] px-6 py-2.5 text-[13px] font-semibold text-white shadow-sm"
-          >
-            Buka dengan Biometrik
-          </button>
-        </div>
+        <CatatuLockGate
+          userName={gateUser.name}
+          userEmail={gateUser.email}
+          onUnlocked={() => setBioLocked(false)}
+          onSwitchAccount={async () => {
+            await moneyApi.logout().catch(() => undefined);
+            window.location.assign('/glow/login');
+          }}
+        />
       )}
 
       {/* Productive Menus & Settings Catalog Sheet */}

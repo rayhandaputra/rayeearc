@@ -18,6 +18,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { MoneyDraftPayload } from '~/components/features/glow/ui/money/MoneyAgentDrawer';
+import { moneyApi } from '~/modules/glow/api';
 import { formatIdr } from '../format';
 import type { TvActivityItem } from '../tv-health-types';
 import type { ExecutedTransferBatch } from './catatu-api';
@@ -51,6 +52,30 @@ export function CatatuCatatTab({
     Record<string, 'DRAFT' | 'SAVING' | 'SAVED' | 'CANCELLED'>
   >({});
   const [draftErrors, setDraftErrors] = useState<Record<string, string>>({});
+  const [notedMsgIds, setNotedMsgIds] = useState<Record<string, boolean>>({});
+  const [notingMsgId, setNotingMsgId] = useState<string | null>(null);
+
+  const isUnsupportedReply = (text: string) =>
+    /belum mendukung|belum bisa|belum tersedia|belum ada fitur|tidak mendukung|di luar kemampuan/i.test(
+      text,
+    );
+
+  const handleSaveFeatureNote = async (msgId: string, promptText: string) => {
+    if (!promptText.trim() || notingMsgId) return;
+    setNotingMsgId(msgId);
+    try {
+      const res = await moneyApi.createFeatureNote({
+        title: promptText.trim().slice(0, 220),
+        detail: 'Dicatat otomatis dari fallback AI Assistant Catatu.',
+        category: 'AI Assistant',
+      });
+      if (!res.error) {
+        setNotedMsgIds((p) => ({ ...p, [msgId]: true }));
+      }
+    } finally {
+      setNotingMsgId(null);
+    }
+  };
 
   const { messages, sendMessage, status, error } = useChat({
     transport: new DefaultChatTransport({ api: '/api/money/agent/chat' }),
@@ -205,8 +230,21 @@ export function CatatuCatatTab({
       )}
 
       {/* Live Chat Stream */}
-      {messages.map((message) => {
+      {messages.map((message, idx) => {
         const isUser = message.role === 'user';
+        const prevUserText = (() => {
+          for (let k = idx - 1; k >= 0; k--) {
+            if (messages[k].role === 'user' && Array.isArray(messages[k].parts)) {
+              const t = messages[k].parts
+                .filter((p): p is { type: 'text'; text: string } => p.type === 'text' && typeof p.text === 'string')
+                .map((p) => p.text)
+                .join('')
+                .trim();
+              if (t) return t;
+            }
+          }
+          return '';
+        })();
         const textParts = Array.isArray(message.parts)
           ? message.parts
               .filter(
@@ -251,15 +289,49 @@ export function CatatuCatatTab({
             )}
 
             {!isUser && textParts && (
-              <div className="inline-flex max-w-[92%] items-center gap-1.5 rounded-full border border-[#E8DFD5] bg-white px-3 py-1.5 text-[11.5px] text-[#4A413E]">
-                <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#A63D17]" />
-                <span>{textParts}</span>
+              <div className="space-y-1.5">
+                <div className="inline-flex max-w-[92%] items-center gap-1.5 rounded-full border border-[#E8DFD5] bg-white px-3 py-1.5 text-[11.5px] text-[#4A413E]">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#A63D17]" />
+                  <span>{textParts}</span>
+                </div>
+                {isUnsupportedReply(textParts) && prevUserText && (
+                  <div>
+                    <button
+                      type="button"
+                      disabled={notedMsgIds[message.id] || notingMsgId === message.id}
+                      onClick={() => void handleSaveFeatureNote(message.id, prevUserText)}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#E8DFD5] bg-[#FEF3C7] px-3 py-1 text-[11px] font-semibold text-[#92400E] disabled:opacity-75"
+                    >
+                      {notedMsgIds[message.id]
+                        ? '✓ Tercatat di Ide Fitur'
+                        : notingMsgId === message.id
+                          ? 'Mencatat...'
+                          : '+ Catat fitur ini untuk nanti'}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
             {!isUser && !isStreaming && !textParts && drafts.length === 0 && (
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11.5px] text-amber-800">
-                Asisten belum mengembalikan jawaban. Coba ulangi atau lengkapi detailnya.
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11.5px] text-amber-800">
+                  Asisten belum mengembalikan jawaban. Coba ulangi atau lengkapi detailnya.
+                </div>
+                {prevUserText && (
+                  <div>
+                    <button
+                      type="button"
+                      disabled={notedMsgIds[message.id] || notingMsgId === message.id}
+                      onClick={() => void handleSaveFeatureNote(message.id, prevUserText)}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#E8DFD5] bg-[#FEF3C7] px-3 py-1 text-[11px] font-semibold text-[#92400E] disabled:opacity-75"
+                    >
+                      {notedMsgIds[message.id]
+                        ? '✓ Tercatat di Ide Fitur'
+                        : '+ Catat fitur ini untuk nanti'}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 

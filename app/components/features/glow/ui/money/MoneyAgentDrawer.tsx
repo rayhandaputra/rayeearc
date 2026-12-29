@@ -3,6 +3,7 @@ import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
 import Markdown from 'react-markdown';
 import { Bot, Check, Loader2, Send, Sparkles, X } from 'lucide-react';
+import { moneyApi } from '~/modules/glow/api';
 import { formatDateShort, idr } from './format';
 
 export interface MoneyDraftPayload {
@@ -42,6 +43,28 @@ export function MoneyAgentDrawer({ open, onClose, onSaved }: MoneyAgentDrawerPro
     Record<string, 'DRAFT' | 'SAVING' | 'SAVED' | 'CANCELLED'>
   >({});
   const [draftErrors, setDraftErrors] = useState<Record<string, string>>({});
+  const [notedMsgIds, setNotedMsgIds] = useState<Record<string, boolean>>({});
+  const [notingMsgId, setNotingMsgId] = useState<string | null>(null);
+
+  const isUnsupportedReply = (text: string) =>
+    /belum mendukung|belum bisa|belum tersedia|belum ada fitur|tidak mendukung|di luar kemampuan/i.test(
+      text,
+    );
+
+  const handleSaveFeatureNote = async (msgId: string, promptText: string) => {
+    if (!promptText.trim() || notingMsgId) return;
+    setNotingMsgId(msgId);
+    try {
+      const res = await moneyApi.createFeatureNote({
+        title: promptText.trim().slice(0, 220),
+        detail: 'Dicatat otomatis dari fallback AI Assistant.',
+        category: 'AI Assistant',
+      });
+      if (!res.error) setNotedMsgIds((p) => ({ ...p, [msgId]: true }));
+    } finally {
+      setNotingMsgId(null);
+    }
+  };
 
   const { messages, sendMessage, status, error } = useChat({
     transport: new DefaultChatTransport({
@@ -195,8 +218,24 @@ export function MoneyAgentDrawer({ open, onClose, onSaved }: MoneyAgentDrawerPro
             </div>
           )}
 
-          {messages.map((message) => {
+          {messages.map((message, idx) => {
             const isUser = message.role === 'user';
+            const prevUserText = (() => {
+              for (let k = idx - 1; k >= 0; k--) {
+                if (messages[k].role === 'user' && Array.isArray(messages[k].parts)) {
+                  const t = messages[k].parts
+                    .filter(
+                      (p): p is { type: 'text'; text: string } =>
+                        p.type === 'text' && typeof p.text === 'string',
+                    )
+                    .map((p) => p.text)
+                    .join('')
+                    .trim();
+                  if (t) return t;
+                }
+              }
+              return '';
+            })();
             const textParts = Array.isArray(message.parts)
               ? message.parts
                   .filter(
@@ -242,42 +281,70 @@ export function MoneyAgentDrawer({ open, onClose, onSaved }: MoneyAgentDrawerPro
             return (
               <div key={message.id} className="space-y-2">
                 {emptyAssistantFallback && (
-                  <div className="flex justify-start">
-                    <div className="max-w-[88%] rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800">
-                      Asisten belum memberikan jawaban. Coba kirim ulang atau lengkapi detailnya.
+                  <div className="space-y-1.5">
+                    <div className="flex justify-start">
+                      <div className="max-w-[88%] rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800">
+                        Asisten belum memberikan jawaban. Coba kirim ulang atau lengkapi detailnya.
+                      </div>
                     </div>
+                    {prevUserText && (
+                      <button
+                        type="button"
+                        disabled={notedMsgIds[message.id] || notingMsgId === message.id}
+                        onClick={() => void handleSaveFeatureNote(message.id, prevUserText)}
+                        className="inline-flex items-center gap-1 rounded-full border border-[#e3dcd5] bg-[#FEF3C7] px-3 py-1 text-[11px] font-semibold text-[#92400E]"
+                      >
+                        {notedMsgIds[message.id]
+                          ? '✓ Tercatat di Ide Fitur'
+                          : '+ Catat fitur ini untuk nanti'}
+                      </button>
+                    )}
                   </div>
                 )}
                 {textParts && (
-                  <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
-                    <div
-                      className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
-                        isUser
-                          ? 'bg-[#281c1d] text-white'
-                          : 'border border-[#e5ded6] bg-white text-[#281c1d]'
-                      }`}
-                    >
-                      {isUser ? (
-                        <p className="whitespace-pre-wrap">{textParts}</p>
-                      ) : (
-                        <Markdown
-                          components={{
-                            p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
-                            ul: ({ children }) => (
-                              <ul className="mb-2 list-disc space-y-1 pl-4 last:mb-0">
-                                {children}
-                              </ul>
-                            ),
-                            li: ({ children }) => <li className="leading-relaxed">{children}</li>,
-                            strong: ({ children }) => (
-                              <strong className="font-semibold">{children}</strong>
-                            ),
-                          }}
-                        >
-                          {textParts}
-                        </Markdown>
-                      )}
+                  <div className="space-y-1.5">
+                    <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+                      <div
+                        className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
+                          isUser
+                            ? 'bg-[#281c1d] text-white'
+                            : 'border border-[#e5ded6] bg-white text-[#281c1d]'
+                        }`}
+                      >
+                        {isUser ? (
+                          <p className="whitespace-pre-wrap">{textParts}</p>
+                        ) : (
+                          <Markdown
+                            components={{
+                              p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+                              ul: ({ children }) => (
+                                <ul className="mb-2 list-disc space-y-1 pl-4 last:mb-0">
+                                  {children}
+                                </ul>
+                              ),
+                              li: ({ children }) => <li className="leading-relaxed">{children}</li>,
+                              strong: ({ children }) => (
+                                <strong className="font-semibold">{children}</strong>
+                              ),
+                            }}
+                          >
+                            {textParts}
+                          </Markdown>
+                        )}
+                      </div>
                     </div>
+                    {!isUser && isUnsupportedReply(textParts) && prevUserText && (
+                      <button
+                        type="button"
+                        disabled={notedMsgIds[message.id] || notingMsgId === message.id}
+                        onClick={() => void handleSaveFeatureNote(message.id, prevUserText)}
+                        className="inline-flex items-center gap-1 rounded-full border border-[#e3dcd5] bg-[#FEF3C7] px-3 py-1 text-[11px] font-semibold text-[#92400E]"
+                      >
+                        {notedMsgIds[message.id]
+                          ? '✓ Tercatat di Ide Fitur'
+                          : '+ Catat fitur ini untuk nanti'}
+                      </button>
+                    )}
                   </div>
                 )}
 

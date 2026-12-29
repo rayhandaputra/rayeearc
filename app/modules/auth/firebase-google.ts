@@ -1,79 +1,81 @@
+import { getApps, initializeApp } from 'firebase/app';
+import {
+  getAuth,
+  getRedirectResult,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithRedirect,
+} from 'firebase/auth';
+
+const firebaseConfig = {
+  apiKey:
+    (import.meta.env.VITE_FIREBASE_API_KEY as string | undefined) ||
+    'AIzaSyCsm3LWyvaXjyedSdAHoyQPCbHoecZyPsc',
+  authDomain:
+    (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined) ||
+    'rnd-media.firebaseapp.com',
+  projectId:
+    (import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined) || 'rnd-media',
+  storageBucket:
+    (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined) ||
+    'rnd-media.firebasestorage.app',
+  messagingSenderId:
+    (import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined) ||
+    '1082775312917',
+  appId:
+    (import.meta.env.VITE_FIREBASE_APP_ID as string | undefined) ||
+    '1:1082775312917:web:f2979d208daa236005cc1c',
+  measurementId:
+    (import.meta.env.VITE_FIREBASE_MEASUREMENT_ID as string | undefined) || 'G-V1TN40Q051',
+};
+
+function getFirebaseAuth() {
+  const app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
+  return { auth: getAuth(app), provider: new GoogleAuthProvider() };
+}
+
+function isStandalonePwa(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true ||
+    window.matchMedia?.('(display-mode: standalone)')?.matches ||
+    window.matchMedia?.('(display-mode: minimal-ui)')?.matches
+  );
+}
+
 export function isGoogleSsoConfigured(): boolean {
-  const clientId =
-    (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) ||
-    (import.meta.env.VITE_FIREBASE_GOOGLE_CLIENT_ID as string | undefined);
-  return Boolean(clientId && clientId.trim().length > 0);
+  return Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+}
+
+export async function getGoogleRedirectIdToken(): Promise<string | null> {
+  try {
+    const { auth } = getFirebaseAuth();
+    const result = await getRedirectResult(auth);
+    if (!result?.user) return null;
+    return result.user.getIdToken();
+  } catch {
+    return null;
+  }
 }
 
 export async function signInWithGoogleIdToken(): Promise<{
   idToken: string | null;
+  redirecting?: boolean;
   error: string | null;
 }> {
-  const clientId =
-    (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) ||
-    (import.meta.env.VITE_FIREBASE_GOOGLE_CLIENT_ID as string | undefined);
-
-  if (!clientId) {
+  try {
+    const { auth, provider } = getFirebaseAuth();
+    if (isStandalonePwa()) {
+      await signInWithRedirect(auth, provider);
+      return { idToken: null, redirecting: true, error: null };
+    }
+    const result = await signInWithPopup(auth, provider);
+    const idToken = await result.user.getIdToken();
+    return { idToken, error: null };
+  } catch (err) {
     return {
       idToken: null,
-      error: 'VITE_GOOGLE_CLIENT_ID belum diatur. Gunakan login email/password di bawah.',
+      error: err instanceof Error ? err.message : 'Login Google dibatalkan atau gagal.',
     };
   }
-
-  return new Promise((resolve) => {
-    const startGsi = () => {
-      const g = (
-        window as unknown as {
-          google?: {
-            accounts?: {
-              id?: {
-                initialize: (cfg: {
-                  client_id: string;
-                  callback: (res: { credential?: string }) => void;
-                }) => void;
-                prompt: (cb?: (n: { isNotDisplayed: () => boolean; isSkippedMoment: () => boolean }) => void) => void;
-              };
-            };
-          };
-        }
-      ).google;
-
-      if (!g?.accounts?.id) {
-        resolve({ idToken: null, error: 'Google Identity Services gagal dimuat.' });
-        return;
-      }
-
-      g.accounts.id.initialize({
-        client_id: clientId,
-        callback: (res) => {
-          if (res.credential) {
-            resolve({ idToken: res.credential, error: null });
-          } else {
-            resolve({ idToken: null, error: 'Login Google dibatalkan.' });
-          }
-        },
-      });
-      g.accounts.id.prompt((notification) => {
-        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-          resolve({
-            idToken: null,
-            error: 'Popup Google tidak tampil (cek izin popup browser).',
-          });
-        }
-      });
-    };
-
-    if ((window as unknown as { google?: unknown }).google) {
-      startGsi();
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.onload = startGsi;
-    script.onerror = () =>
-      resolve({ idToken: null, error: 'Gagal memuat script Google Sign-In.' });
-    document.head.appendChild(script);
-  });
 }

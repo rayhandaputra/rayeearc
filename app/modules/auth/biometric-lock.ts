@@ -1,5 +1,8 @@
 const BIO_ENABLED_KEY = 'rayeearc_bio_lock_enabled';
 const BIO_CRED_KEY = 'rayeearc_bio_cred_id';
+const PIN_CODE_KEY = 'rayeearc_pin_code';
+const UNLOCK_AT_KEY = 'rayeearc_unlocked_at';
+const AUTO_LOCK_MS = 15 * 60 * 1000; // 15 menit
 
 export function isBiometricSupported(): boolean {
   return (
@@ -13,6 +16,40 @@ export function isBiometricSupported(): boolean {
 export function isBiometricLockEnabled(): boolean {
   if (typeof window === 'undefined') return false;
   return localStorage.getItem(BIO_ENABLED_KEY) === '1' && Boolean(localStorage.getItem(BIO_CRED_KEY));
+}
+
+export function isPinLockEnabled(): boolean {
+  if (typeof window === 'undefined') return false;
+  return Boolean(localStorage.getItem(PIN_CODE_KEY)) || isBiometricLockEnabled();
+}
+
+export function shouldShowLockGate(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (!isPinLockEnabled()) return false;
+  const last = Number(sessionStorage.getItem(UNLOCK_AT_KEY) || '0');
+  if (!last) return true;
+  return Date.now() - last > AUTO_LOCK_MS;
+}
+
+export function markUnlockedNow() {
+  if (typeof window === 'undefined') return;
+  sessionStorage.setItem(UNLOCK_AT_KEY, String(Date.now()));
+}
+
+export function getSavedPin(): string {
+  if (typeof window === 'undefined') return '1234';
+  return localStorage.getItem(PIN_CODE_KEY) || '1234';
+}
+
+export function setSavedPin(pin: string) {
+  if (typeof window === 'undefined') return;
+  if (/^\d{4}$/.test(pin)) {
+    localStorage.setItem(PIN_CODE_KEY, pin);
+  }
+}
+
+export function verifyPinCode(pin: string): boolean {
+  return pin === getSavedPin();
 }
 
 function toBase64Url(buf: ArrayBuffer): string {
@@ -62,6 +99,9 @@ export async function enableBiometricLock(userLabel: string): Promise<{ ok: bool
     if (!cred) return { ok: false, error: 'Pendaftaran biometrik dibatalkan.' };
     localStorage.setItem(BIO_CRED_KEY, toBase64Url(cred.rawId));
     localStorage.setItem(BIO_ENABLED_KEY, '1');
+    if (!localStorage.getItem(PIN_CODE_KEY)) {
+      localStorage.setItem(PIN_CODE_KEY, '1234');
+    }
     return { ok: true };
   } catch (err) {
     return {
@@ -75,6 +115,8 @@ export function disableBiometricLock() {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(BIO_ENABLED_KEY);
   localStorage.removeItem(BIO_CRED_KEY);
+  localStorage.removeItem(PIN_CODE_KEY);
+  sessionStorage.removeItem(UNLOCK_AT_KEY);
 }
 
 export async function verifyBiometricUnlock(): Promise<{ ok: boolean; error?: string }> {
@@ -96,6 +138,7 @@ export async function verifyBiometricUnlock(): Promise<{ ok: boolean; error?: st
         timeout: 60000,
       },
     });
+    if (assertion) markUnlockedNow();
     return { ok: Boolean(assertion) };
   } catch (err) {
     return {
