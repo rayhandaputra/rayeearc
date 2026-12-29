@@ -1,12 +1,35 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BarChart3, Bell, BookOpenText, Eye, EyeOff, RefreshCw, Wallet } from 'lucide-react';
+import { useNavigate } from 'react-router';
+import {
+  BarChart3,
+  Bell,
+  BookOpenText,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  Lock,
+  LogOut,
+  RefreshCw,
+  Settings,
+  Wallet,
+  X,
+} from 'lucide-react';
 import type { ActiveBillOrInstallment, MoneyDashboardPayload } from '~/components/features/glow/types';
 import { GLOW_TODAY, toGlowDateKey } from '~/components/features/glow/ui/glow-context';
 import { CategoriesDrawer } from '~/components/features/glow/ui/money/CategoriesDrawer';
 import { MoneyDetailsDrawer } from '~/components/features/glow/ui/money/MoneyDetailsDrawer';
 import { PaymentModal } from '~/components/features/glow/ui/money/PaymentModal';
 import { QuickRecordModal } from '~/components/features/glow/ui/money/QuickRecordModal';
+import {
+  disableBiometricLock,
+  enableBiometricLock,
+  getSavedPin,
+  isBiometricLockEnabled,
+  isBiometricSupported,
+  setSavedPin,
+} from '~/modules/auth/biometric-lock';
 import { moneyApi } from '~/modules/glow/api';
+import { GlowSettingsCatalog } from '../../GlowSettingsCatalog';
 import type { TvBillItem, TvFamilyHealthPayload } from '../tv-health-types';
 import {
   catatuApi,
@@ -50,7 +73,19 @@ function toActionBill(item: TvBillItem): ActiveBillOrInstallment {
 }
 
 export function CatatuShell() {
+  const navigate = useNavigate();
   const [isHusband, setIsHusband] = useState(true);
+  const [sessionUser, setSessionUser] = useState<{
+    name: string;
+    member_label: string;
+    email: string;
+    family_code: string;
+  }>({
+    name: 'Rayhan',
+    member_label: 'Suami',
+    email: 'rayhandaputra10@gmail.com',
+    family_code: 'FAM_RAYHAN',
+  });
   const [activeTab, setActiveTab] = useState<CatatuTab>('laporan');
   const [health, setHealth] = useState<TvFamilyHealthPayload | null>(null);
   const [dashboard, setDashboard] = useState<MoneyDashboardPayload | null>(null);
@@ -63,6 +98,11 @@ export function CatatuShell() {
   const [quickRecordOpen, setQuickRecordOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [settingsSheetOpen, setSettingsSheetOpen] = useState(false);
+  const [showOtherPages, setShowOtherPages] = useState(false);
+  const [bioEnabled, setBioEnabled] = useState(() => isBiometricLockEnabled());
+  const [bioMsg, setBioMsg] = useState<string | null>(null);
+  const [pinDraft, setPinDraft] = useState(() => getSavedPin());
 
   useEffect(() => {
     setActiveTab(isHusband ? 'laporan' : 'catat');
@@ -75,19 +115,39 @@ export function CatatuShell() {
         fetch('/api/auth/me')
           .then((r) => r.json().catch(() => null))
           .catch(() => null) as Promise<{
-          data?: { user?: { member_label?: string } };
-          user?: { member_label?: string };
+          data?: {
+            user?: {
+              name?: string;
+              member_label?: string;
+              email?: string | null;
+              family_code?: string;
+            };
+          };
+          user?: {
+            name?: string;
+            member_label?: string;
+            email?: string | null;
+            family_code?: string;
+          };
         } | null>,
         moneyApi.getFamilyHealth(undefined, undefined, 'family'),
         moneyApi.getDashboard(2026, 12, 'month', 'family'),
         catatuApi.getAllocationPlan(),
         catatuApi.listActorClaims(),
       ]);
-      const memberLabel = meRes?.data?.user?.member_label ?? meRes?.user?.member_label;
-      if (memberLabel) {
-        const husband = memberLabel.toLowerCase() !== 'istri';
+      const u = meRes?.data?.user ?? meRes?.user;
+      if (u?.member_label) {
+        const husband = u.member_label.toLowerCase() !== 'istri';
         setIsHusband(husband);
         setActiveTab(husband ? 'laporan' : 'catat');
+        setSessionUser({
+          name: u.name || u.member_label,
+          member_label: u.member_label,
+          email:
+            u.email ||
+            (husband ? 'rayhandaputra10@gmail.com' : 'salsabilahnur662@gmail.com'),
+          family_code: u.family_code || 'FAM_RAYHAN',
+        });
       }
       if (hRes.data) setHealth(hRes.data as TvFamilyHealthPayload);
       if (dRes.data) setDashboard(dRes.data as MoneyDashboardPayload);
@@ -155,9 +215,17 @@ export function CatatuShell() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-80px)] w-full max-w-md flex-col bg-[#FAF6F0] text-[#2B1E20]">
-      {/* Top Bar: Catatu · Tab + Pill Siklus */}
+      {/* Top Bar: Catatu Icon (buka Bottom Sheet Setting) · Tab + Pill Siklus */}
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[#EDE4DA] bg-[#FAF6F0]/95 px-3 py-2.5 backdrop-blur">
-        <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            setShowOtherPages(false);
+            setSettingsSheetOpen(true);
+          }}
+          aria-label="Buka Menu Setting"
+          className="flex items-center gap-2 text-left active:opacity-75"
+        >
           <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#E2D6C8] bg-white text-[#A63D17] shadow-xs">
             <BookOpenText className="h-4 w-4" />
           </div>
@@ -167,7 +235,7 @@ export function CatatuShell() {
               · {TAB_LABELS[activeTab]}
             </span>
           </div>
-        </div>
+        </button>
 
         <div className="flex items-center gap-1.5">
           <button
@@ -283,6 +351,183 @@ export function CatatuShell() {
           );
         })}
       </nav>
+
+      {/* Bottom Sheet Container (ala sim-student): Menu Setting -> Akses Halaman Lainnya */}
+      {settingsSheetOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-[1px]"
+          onClick={() => setSettingsSheetOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-t-[28px] border-t border-[#E8DFD5] bg-[#FAF6F0] px-4 pt-3 pb-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#D7CCC0]" />
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Settings className="h-4 w-4 text-[#A63D17]" />
+                <span className="text-[14.5px] font-bold text-[#2B1E20]">
+                  {showOtherPages ? 'Akses Halaman Lainnya' : 'Menu Setting'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSettingsSheetOpen(false)}
+                aria-label="Tutup setting"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E2D6C8] bg-white text-[#6C625F]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {!showOtherPages ? (
+              <div className="space-y-3">
+                {/* Active Session Card */}
+                <div className="flex items-center justify-between rounded-2xl border border-[#E8DFD5] bg-white p-3.5">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[13.5px] font-bold text-[#2B1E20]">
+                        {sessionUser.name} ({sessionUser.member_label})
+                      </span>
+                      <span className="rounded-full bg-[#DDF3E4] px-2 py-0.5 text-[10px] font-semibold text-[#1E6B43]">
+                        {sessionUser.family_code}
+                      </span>
+                    </div>
+                    <p className="truncate text-[11.5px] text-[#6C625F]">{sessionUser.email}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await moneyApi.logout().catch(() => undefined);
+                      window.location.assign('/glow/login');
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#E2D6C8] bg-[#FAF6F0] px-3 py-1.5 text-[11px] font-semibold text-[#A63D17]"
+                  >
+                    <LogOut className="h-3 w-3" /> Keluar
+                  </button>
+                </div>
+
+                {/* PIN 4-Digit & Biometric */}
+                <div className="space-y-2.5 rounded-2xl border border-[#E8DFD5] bg-white p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-[12.5px] font-semibold text-[#2B1E20]">
+                        PIN 4-Digit Keamanan
+                      </p>
+                      <p className="text-[11px] text-[#6C625F]">
+                        Dipakai saat membuka kembali PWA
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="password"
+                        maxLength={4}
+                        inputMode="numeric"
+                        value={pinDraft}
+                        onChange={(e) => {
+                          const v = e.target.value.replace(/\D/g, '').slice(0, 4);
+                          setPinDraft(v);
+                          if (v.length === 4) {
+                            setSavedPin(v);
+                            setBioMsg('PIN 4-digit tersimpan.');
+                          }
+                        }}
+                        className="w-16 rounded-xl border border-[#E2D6C8] bg-[#FAF6F0] px-2.5 py-1 text-center font-mono text-[13px] font-bold outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-[#F2EAE2] pt-2.5">
+                    <span className="text-[12px] font-medium text-[#2B1E20]">
+                      Kunci Biometrik (Sidik Jari / Face ID)
+                    </span>
+                    <button
+                      type="button"
+                      disabled={!isBiometricSupported()}
+                      onClick={async () => {
+                        if (bioEnabled) {
+                          disableBiometricLock();
+                          setBioEnabled(false);
+                          setBioMsg('Kunci biometrik dimatikan.');
+                        } else {
+                          const r = await enableBiometricLock(sessionUser.email);
+                          if (r.ok) {
+                            setBioEnabled(true);
+                            setBioMsg('Biometrik aktif.');
+                          } else {
+                            setBioMsg(r.error ?? 'Gagal mengaktifkan.');
+                          }
+                        }
+                      }}
+                      className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
+                        bioEnabled ? 'bg-[#DDF3E4] text-[#1E6B43]' : 'bg-[#2B1E20] text-white'
+                      }`}
+                    >
+                      {bioEnabled ? 'Aktif' : 'Aktifkan'}
+                    </button>
+                  </div>
+                  {bioMsg && <p className="text-[11px] text-[#A63D17]">{bioMsg}</p>}
+                </div>
+
+                {/* Button to open Akses Halaman Lainnya */}
+                <button
+                  type="button"
+                  onClick={() => setShowOtherPages(true)}
+                  className="flex w-full items-center justify-between rounded-2xl border border-[#E8DFD5] bg-white px-4 py-3 text-left"
+                >
+                  <div>
+                    <p className="text-[13px] font-bold text-[#2B1E20]">Akses Halaman Lainnya</p>
+                    <p className="text-[11px] text-[#6C625F]">
+                      Notebook, Scan QR TV, AI Brain, Kalender, dll.
+                    </p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-[#A63D17]" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    sessionStorage.removeItem('rayeearc_unlocked_at');
+                    window.location.reload();
+                  }}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-full border border-[#E2D6C8] bg-white py-2 text-[12px] font-semibold text-[#2B1E20]"
+                >
+                  <Lock className="h-3.5 w-3.5" /> Kunci Layar Sekarang
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <button
+                  type="button"
+                  onClick={() => setShowOtherPages(false)}
+                  className="text-[12px] font-semibold text-[#A63D17]"
+                >
+                  ← Kembali ke Menu Setting
+                </button>
+                <GlowSettingsCatalog
+                  currentPath="/glow/money"
+                  biometricSupported={isBiometricSupported()}
+                  biometricEnabled={bioEnabled}
+                  biometricMessage={bioMsg}
+                  onToggleBiometric={async () => {
+                    if (bioEnabled) {
+                      disableBiometricLock();
+                      setBioEnabled(false);
+                    } else {
+                      const r = await enableBiometricLock(sessionUser.email);
+                      if (r.ok) setBioEnabled(true);
+                    }
+                  }}
+                  onNavigate={(route) => {
+                    setSettingsSheetOpen(false);
+                    navigate(route);
+                  }}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Shared Modals */}
       <PaymentModal

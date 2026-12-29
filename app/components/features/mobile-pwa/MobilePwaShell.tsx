@@ -64,15 +64,26 @@ function MobilePwaShellInner() {
     if (!bioLocked) return;
     void fetch('/api/auth/me')
       .then((r) => r.json().catch(() => null))
-      .then((json: { data?: { user?: { name?: string; member_label?: string } }; user?: { name?: string; member_label?: string } } | null) => {
-        const u = json?.data?.user ?? json?.user;
-        if (u?.member_label || u?.name) {
-          setGateUser({
-            name: u.member_label || u.name || 'Suami',
-            email: u.member_label?.toLowerCase() === 'istri' ? 'istri@keluarga.id' : 'suami@keluarga.id',
-          });
-        }
-      })
+      .then(
+        (
+          json: {
+            data?: { user?: { name?: string; member_label?: string; email?: string | null } };
+            user?: { name?: string; member_label?: string; email?: string | null };
+          } | null,
+        ) => {
+          const u = json?.data?.user ?? json?.user;
+          if (u?.member_label || u?.name) {
+            setGateUser({
+              name: u.member_label || u.name || 'Suami',
+              email:
+                u.email ||
+                (u.member_label?.toLowerCase() === 'istri'
+                  ? 'salsabilahnur662@gmail.com'
+                  : 'rayhandaputra10@gmail.com'),
+            });
+          }
+        },
+      )
       .catch(() => undefined);
   }, [bioLocked]);
 
@@ -159,7 +170,11 @@ function MobilePwaShellInner() {
 
   return (
     <div
-      className="min-h-screen bg-[#f4f7f5] pb-28 text-[#111827]"
+      className={
+        isMoneyHome
+          ? 'min-h-screen bg-[#FAF6F0] text-[#2B1E20]'
+          : 'min-h-screen bg-[#f4f7f5] pb-28 text-[#111827]'
+      }
       style={{
         fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif",
       }}
@@ -221,11 +236,12 @@ function MobilePwaShellInner() {
         {isNotebook ? <GlowNotebookView /> : <Outlet />}
       </main>
 
-      {/* Floating Pill Bottom Navigation (Careem-style) */}
-      <nav
-        aria-label="Navigasi utama"
-        className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 px-3"
-      >
+      {/* Floating Pill Bottom Navigation (disembunyikan di /glow/money agar pakai 4-tab Catatu) */}
+      {!isMoneyHome && (
+        <nav
+          aria-label="Navigasi utama"
+          className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 px-3"
+        >
         <div className="pointer-events-auto mx-auto grid max-w-[460px] grid-cols-4 gap-1 rounded-full border border-emerald-950/8 bg-white/95 p-1.5 shadow-[0_8px_30px_rgba(6,78,59,0.12)] backdrop-blur-md">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -263,6 +279,7 @@ function MobilePwaShellInner() {
           </button>
         </div>
       </nav>
+      )}
 
       {/* Biometric + 4-Digit PIN Lock Gate */}
       {bioLocked && (
