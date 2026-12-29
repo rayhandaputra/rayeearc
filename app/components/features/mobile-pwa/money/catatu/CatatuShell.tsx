@@ -469,6 +469,25 @@ export function CatatuShell() {
                   {bioMsg && <p className="text-[11px] text-[#A63D17]">{bioMsg}</p>}
                 </div>
 
+                {/* Shortcut langsung ke Halaman Notebook */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsSheetOpen(false);
+                    navigate('/glow/notebook');
+                  }}
+                  className="flex w-full items-center justify-between rounded-2xl border border-[#E8DFD5] bg-white px-4 py-3 text-left"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <BookOpenText className="h-4 w-4 text-[#A63D17]" />
+                    <div>
+                      <p className="text-[13px] font-bold text-[#2B1E20]">Halaman Notebook</p>
+                      <p className="text-[11px] text-[#6C625F]">Buka catatan &amp; dokumen pribadi</p>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-[#A63D17]" />
+                </button>
+
                 {/* Button to open Akses Halaman Lainnya */}
                 <button
                   type="button"
@@ -478,22 +497,34 @@ export function CatatuShell() {
                   <div>
                     <p className="text-[13px] font-bold text-[#2B1E20]">Akses Halaman Lainnya</p>
                     <p className="text-[11px] text-[#6C625F]">
-                      Notebook, Scan QR TV, AI Brain, Kalender, dll.
+                      Scan QR TV, AI Brain, Kalender, Kerja, dll.
                     </p>
                   </div>
                   <ChevronRight className="h-4 w-4 text-[#A63D17]" />
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    sessionStorage.removeItem('rayeearc_unlocked_at');
-                    window.location.reload();
-                  }}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-full border border-[#E2D6C8] bg-white py-2 text-[12px] font-semibold text-[#2B1E20]"
-                >
-                  <Lock className="h-3.5 w-3.5" /> Kunci Layar Sekarang
-                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sessionStorage.removeItem('rayeearc_unlocked_at');
+                      window.location.reload();
+                    }}
+                    className="flex items-center justify-center gap-1.5 rounded-full border border-[#E2D6C8] bg-white py-2.5 text-[12px] font-semibold text-[#2B1E20]"
+                  >
+                    <Lock className="h-3.5 w-3.5" /> Kunci Layar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await moneyApi.logout().catch(() => undefined);
+                      window.location.assign('/glow/login');
+                    }}
+                    className="flex items-center justify-center gap-1.5 rounded-full bg-[#A63D17] py-2.5 text-[12px] font-semibold text-white"
+                  >
+                    <LogOut className="h-3.5 w-3.5" /> Keluar Akun
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="space-y-3">
