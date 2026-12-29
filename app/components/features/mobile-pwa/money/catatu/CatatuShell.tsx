@@ -263,7 +263,7 @@ export function CatatuShell() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-3 pt-3 pb-20">
+      <main className={activeTab === 'catat' ? 'flex-1' : 'flex-1 px-3 pt-3 pb-20'}>
         {!health && loading ? (
           <div className="rounded-[20px] border border-[#E8DFD5] bg-white p-8 text-center text-[13px] text-[#6C625F]">
             Memuat data Catatu...
