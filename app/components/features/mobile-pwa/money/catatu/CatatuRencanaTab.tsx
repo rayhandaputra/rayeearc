@@ -173,29 +173,6 @@ export function CatatuRencanaTab({
 
   return (
     <div className="flex flex-col gap-3.5 pb-2">
-      {/* Sumber Dana Pemasukan & Zero-Based Allocation */}
-      <section className="flex items-center justify-between gap-3 rounded-[20px] border border-[#E8DFD5] bg-white px-4 py-3 shadow-xs">
-        <div className="min-w-0">
-          <p className="text-[11px] font-medium text-[#6C625F]">Sumber Dana Pemasukan</p>
-          <p className="font-mono text-[16px] font-bold tabular-nums text-[#1E6B43]">
-            {formatIdr(totalIncome, hideAmounts)}
-          </p>
-          <p className="text-[10.5px] text-[#6C625F]">
-            Sisa belum teranggarkan:{' '}
-            <span className={`font-mono font-bold ${unallocated < 0 ? 'text-red-700' : 'text-[#2B1E20]'}`}>
-              {formatIdr(unallocated, hideAmounts)}
-            </span>
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onOpenIncomeControl}
-          className="shrink-0 rounded-full bg-[#1E6B43] px-3.5 py-2 text-[11.5px] font-semibold text-white"
-        >
-          Kelola Pemasukan
-        </button>
-      </section>
-
       {/* Hero Card: Total Anggaran Aktif */}
       <section className="rounded-[20px] border border-[#E8DFD5] bg-white p-4 shadow-sm">
         <div className="flex items-start justify-between gap-2">
@@ -292,17 +269,33 @@ export function CatatuRencanaTab({
         </section>
       ) : subTab === 'pemasukan' ? (
         <section className="space-y-2.5">
+          {/* Sumber Dana Pemasukan & Zero-Based Allocation */}
+          <div className="flex items-center justify-between gap-3 rounded-[20px] border border-[#E8DFD5] bg-white px-4 py-3 shadow-xs">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-[#6C625F]">Sumber Dana Pemasukan</p>
+              <p className="font-mono text-[16px] font-bold tabular-nums text-[#1E6B43]">
+                {formatIdr(totalIncome, hideAmounts)}
+              </p>
+              <p className="text-[10.5px] text-[#6C625F]">
+                Sisa belum teranggarkan:{' '}
+                <span className={`font-mono font-bold ${unallocated < 0 ? 'text-red-700' : 'text-[#2B1E20]'}`}>
+                  {formatIdr(unallocated, hideAmounts)}
+                </span>
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenIncomeControl}
+              className="shrink-0 rounded-full bg-[#1E6B43] px-3.5 py-2 text-[11.5px] font-semibold text-white"
+            >
+              Kelola Pemasukan
+            </button>
+          </div>
+
           <div className="flex items-center justify-between px-1 text-[12px]">
             <span className="font-semibold text-[#2B1E20]">
               Anggaran Positif · Pemasukan ({incomePlans.length} Item)
             </span>
-            <button
-              type="button"
-              onClick={onOpenIncomeControl}
-              className="font-semibold text-[#1E6B43]"
-            >
-              + Kelola Pemasukan
-            </button>
           </div>
           {incomePlans.length === 0 ? (
             <div className="rounded-[18px] border border-[#E8DFD5] bg-white p-4 text-center text-[12px] text-[#6C625F]">
