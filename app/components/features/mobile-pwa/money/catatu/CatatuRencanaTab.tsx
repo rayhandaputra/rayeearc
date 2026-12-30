@@ -805,9 +805,10 @@ export function CatatuRencanaTab({
               setSavingEdit(true);
               setEditError(null);
               try {
+                const cleanAmt = Number(String(editingCategory.amount).replace(/[^\d]/g, '') || '0');
                 const res = await moneyApi.updateCategory(editingCategory.id, {
                   name: editingCategory.name.trim(),
-                  monthly_budget: Math.max(0, Math.round(Number(editingCategory.amount || 0))),
+                  monthly_budget: Math.max(0, Math.round(cleanAmt)),
                 });
                 if (res.error) {
                   setEditError(res.error);
@@ -847,7 +848,8 @@ export function CatatuRencanaTab({
               className="w-full rounded-xl border border-[#E2D6C8] bg-white px-3 py-2 text-[13px]"
             />
             <input
-              type="number"
+              type="text"
+              inputMode="numeric"
               value={editingCategory.amount}
               onChange={(e) =>
                 setEditingCategory((prev) => (prev ? { ...prev, amount: e.target.value } : null))
