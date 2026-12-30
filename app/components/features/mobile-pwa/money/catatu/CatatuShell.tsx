@@ -23,6 +23,7 @@ import { FeatureNotesDrawer } from '~/components/features/glow/ui/money/FeatureN
 import { MoneyDetailsDrawer } from '~/components/features/glow/ui/money/MoneyDetailsDrawer';
 import { PaymentModal } from '~/components/features/glow/ui/money/PaymentModal';
 import { QuickRecordModal } from '~/components/features/glow/ui/money/QuickRecordModal';
+import { SalaryTimelineDrawer } from '~/components/features/glow/ui/money/SalaryTimelineDrawer';
 import {
   disableBiometricLock,
   enableBiometricLock,
@@ -122,6 +123,8 @@ export function CatatuShell() {
 
   const [payingBill, setPayingBill] = useState<ActiveBillOrInstallment | null>(null);
   const [quickRecordOpen, setQuickRecordOpen] = useState(false);
+  const [quickRecordTab, setQuickRecordTab] = useState<'expense' | 'income' | 'transfer'>('expense');
+  const [salaryOpen, setSalaryOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [featureNotesOpen, setFeatureNotesOpen] = useState(false);
@@ -399,6 +402,11 @@ export function CatatuShell() {
             hideAmounts={hideAmounts}
             onOpenDetails={() => setDetailsOpen(true)}
             onOpenCategories={() => setCategoriesOpen(true)}
+            onOpenAddIncome={() => {
+              setQuickRecordTab('income');
+              setQuickRecordOpen(true);
+            }}
+            onOpenSalaryTimeline={() => setSalaryOpen(true)}
             onChanged={loadAll}
           />
         )}
@@ -712,7 +720,14 @@ export function CatatuShell() {
         incomeCoas={incomeCoas}
         scopeMode={includeFamily ? 'family' : 'person'}
         recordedBy={isHusband ? 'Suami' : 'Istri'}
+        initialTab={quickRecordTab}
         onSaved={() => void loadAll()}
+      />
+      <SalaryTimelineDrawer
+        open={salaryOpen}
+        onClose={() => setSalaryOpen(false)}
+        currentYear={targetYear}
+        onChanged={() => void loadAll()}
       />
       <MoneyDetailsDrawer
         open={detailsOpen}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Search, Tag, X } from 'lucide-react';
 import { moneyApi } from '~/modules/glow/api';
 import type { CoaOption } from '../../types';
@@ -13,6 +13,7 @@ interface QuickRecordModalProps {
   incomeCoas: CoaOption[];
   scopeMode: 'family' | 'person';
   recordedBy: 'Suami' | 'Istri';
+  initialTab?: TabMode;
   onSaved: () => void;
 }
 
@@ -27,9 +28,15 @@ export function QuickRecordModal({
   incomeCoas,
   scopeMode,
   recordedBy,
+  initialTab,
   onSaved,
 }: QuickRecordModalProps) {
-  const [tab, setTab] = useState<TabMode>('expense');
+  const [tab, setTab] = useState<TabMode>(initialTab ?? 'expense');
+  useEffect(() => {
+    if (open && initialTab) {
+      setTab(initialTab);
+    }
+  }, [open, initialTab]);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 

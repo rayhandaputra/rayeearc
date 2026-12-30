@@ -95,8 +95,9 @@ export function CatatuPengingatTab({
   const [monthModalOpen, setMonthModalOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  // Add / Edit Debt (Hutang) Modal
+  // Add / Edit Tagihan Rutin atau Hutang Modal
   const [debtModalOpen, setDebtModalOpen] = useState(false);
+  const [billKind, setBillKind] = useState<'RECURRING_BILL' | 'ARREARS'>('ARREARS');
   const [editingBill, setEditingBill] = useState<TvBillItem | null>(null);
   const [debtTitle, setDebtTitle] = useState('');
   const [debtAmount, setDebtAmount] = useState('');
@@ -219,8 +220,9 @@ export function CatatuPengingatTab({
   const activeClaims = claims.filter((c) => c.status !== 'SETTLED');
   const claimSummary = claimsData?.summary;
 
-  const openAddDebt = () => {
+  const openAddBill = (kind: 'RECURRING_BILL' | 'ARREARS') => {
     setEditingBill(null);
+    setBillKind(kind);
     setDebtTitle('');
     setDebtAmount('');
     setDebtDueDate(toIsoDate(new Date()));
@@ -228,8 +230,9 @@ export function CatatuPengingatTab({
     setDebtModalOpen(true);
   };
 
-  const openEditDebt = (b: TvBillItem) => {
+  const openEditBill = (b: TvBillItem) => {
     setEditingBill(b);
+    setBillKind(b.bill_type === 'REGULAR' ? 'RECURRING_BILL' : 'ARREARS');
     setDebtTitle(b.title);
     setDebtAmount(String(b.original_amount ?? b.amount));
     setDebtDueDate(b.due_date);
@@ -256,7 +259,7 @@ export function CatatuPengingatTab({
           amount: amt,
           due_date: debtDueDate,
           coa_id: debtCoaId || expenseCoas[0]?.id || 'coa_14',
-          kind: 'ARREARS',
+          kind: billKind,
         });
       }
       setDebtModalOpen(false);
@@ -513,14 +516,15 @@ export function CatatuPengingatTab({
         </section>
       ) : (
         <>
-          {subTab === 'hutang' && (
+          {(subTab === 'hutang' || subTab === 'rutin') && (
             <div className="flex justify-end">
               <button
                 type="button"
-                onClick={openAddDebt}
+                onClick={() => openAddBill(subTab === 'rutin' ? 'RECURRING_BILL' : 'ARREARS')}
                 className="inline-flex items-center gap-1 rounded-full bg-[#A63D17] px-3.5 py-1.5 text-[12px] font-semibold text-white"
               >
-                <Plus className="h-3.5 w-3.5" /> Tambah Hutang
+                <Plus className="h-3.5 w-3.5" />{' '}
+                {subTab === 'rutin' ? 'Tambah Tagihan Rutin' : 'Tambah Hutang'}
               </button>
             </div>
           )}
@@ -649,12 +653,12 @@ export function CatatuPengingatTab({
                       <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-semibold text-[#92400E]">
                         {b.due_date}
                       </span>
-                      {subTab === 'hutang' && (
+                      {(subTab === 'hutang' || subTab === 'rutin') && (
                         <button
                           type="button"
-                          onClick={() => openEditDebt(b)}
+                          onClick={() => openEditBill(b)}
                           className="p-1 text-[#6C625F]"
-                          aria-label="Edit hutang"
+                          aria-label={subTab === 'rutin' ? 'Edit tagihan' : 'Edit hutang'}
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
@@ -709,10 +713,10 @@ export function CatatuPengingatTab({
                         {formatIdr(b.amount, hideAmounts)}
                       </p>
                       <div className="mt-0.5 flex items-center justify-end gap-2">
-                        {subTab === 'hutang' && (
+                        {(subTab === 'hutang' || subTab === 'rutin') && (
                           <button
                             type="button"
-                            onClick={() => openEditDebt(b)}
+                            onClick={() => openEditBill(b)}
                             className="text-[11px] font-medium text-[#6C625F]"
                           >
                             Edit
@@ -838,7 +842,7 @@ export function CatatuPengingatTab({
         </div>
       )}
 
-      {/* Modal Tambah / Edit Hutang */}
+      {/* Modal Tambah / Edit Tagihan Rutin atau Hutang */}
       {debtModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center"
@@ -851,7 +855,13 @@ export function CatatuPengingatTab({
           >
             <div className="flex items-center justify-between">
               <h3 className="text-[15px] font-bold text-[#2B1E20]">
-                {editingBill ? 'Edit Hutang' : 'Tambah Hutang'}
+                {editingBill
+                  ? billKind === 'RECURRING_BILL'
+                    ? 'Edit Tagihan Rutin'
+                    : 'Edit Hutang'
+                  : billKind === 'RECURRING_BILL'
+                    ? 'Tambah Tagihan Rutin'
+                    : 'Tambah Hutang'}
               </h3>
               <button
                 type="button"
@@ -867,7 +877,11 @@ export function CatatuPengingatTab({
               value={debtTitle}
               onChange={(e) => setDebtTitle(e.target.value)}
               required
-              placeholder="Nama hutang (mis. OVO PayLater)"
+              placeholder={
+                billKind === 'RECURRING_BILL'
+                  ? 'Nama tagihan rutin (mis. WiFi Biznet, Listrik PLN)'
+                  : 'Nama hutang (mis. OVO PayLater)'
+              }
               className="w-full rounded-xl border border-[#E2D6C8] bg-white px-3 py-2 text-[13px]"
             />
             <input
@@ -901,7 +915,13 @@ export function CatatuPengingatTab({
               disabled={savingDebt}
               className="w-full rounded-full bg-[#A63D17] py-2.5 text-[13px] font-semibold text-white disabled:opacity-50"
             >
-              {savingDebt ? 'Menyimpan...' : editingBill ? 'Simpan Perubahan' : 'Simpan Hutang'}
+              {savingDebt
+                ? 'Menyimpan...'
+                : editingBill
+                  ? 'Simpan Perubahan'
+                  : billKind === 'RECURRING_BILL'
+                    ? 'Simpan Tagihan Rutin'
+                    : 'Simpan Hutang'}
             </button>
           </form>
         </div>

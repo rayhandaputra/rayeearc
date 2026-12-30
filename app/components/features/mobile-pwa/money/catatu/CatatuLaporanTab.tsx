@@ -22,6 +22,8 @@ interface CatatuLaporanTabProps {
   hideAmounts: boolean;
   onOpenDetails: () => void;
   onOpenCategories: () => void;
+  onOpenAddIncome: () => void;
+  onOpenSalaryTimeline: () => void;
   onChanged: () => Promise<void>;
 }
 
@@ -33,6 +35,8 @@ export function CatatuLaporanTab({
   hideAmounts,
   onOpenDetails,
   onOpenCategories,
+  onOpenAddIncome,
+  onOpenSalaryTimeline,
   onChanged,
 }: CatatuLaporanTabProps) {
   const summary = health.summary;
@@ -257,10 +261,26 @@ export function CatatuLaporanTab({
 
         <div className="mt-3 grid grid-cols-2 gap-2.5">
           <div className="rounded-2xl bg-[#FAF6F0] p-3">
-            <p className="text-[11px] text-[#6C625F]">● Pemasukan</p>
+            <div className="flex items-center justify-between gap-1">
+              <p className="text-[11px] text-[#6C625F]">● Pemasukan</p>
+              <button
+                type="button"
+                onClick={onOpenAddIncome}
+                className="rounded-full bg-[#1E6B43] px-2 py-0.5 text-[10px] font-semibold text-white"
+              >
+                + Catat
+              </button>
+            </div>
             <p className="mt-1 font-mono text-[15px] font-bold tabular-nums text-[#1E6B43]">
               {formatIdr(incomePlus, hideAmounts)}
             </p>
+            <button
+              type="button"
+              onClick={onOpenSalaryTimeline}
+              className="mt-1 text-[10.5px] font-semibold text-[#A63D17] underline"
+            >
+              Atur Gaji Tetap
+            </button>
           </div>
           <div className="rounded-2xl bg-[#FAF6F0] p-3">
             <p className="text-[11px] text-[#6C625F]">● Pengeluaran</p>
@@ -269,6 +289,25 @@ export function CatatuLaporanTab({
             </p>
           </div>
         </div>
+
+        {(health.salary_metrics?.income_breakdown?.length ?? 0) > 0 ? (
+          <div className="mt-2.5 space-y-1 rounded-xl bg-[#FAF6F0] px-3 py-2 text-[11px]">
+            <p className="font-semibold text-[#6C625F]">Rincian Item Pemasukan</p>
+            {health.salary_metrics?.income_breakdown?.map((item) => (
+              <div key={item.source} className="flex justify-between">
+                <span className="truncate text-[#2B1E20]">{item.source}</span>
+                <span className="font-mono font-semibold text-[#1E6B43]">
+                  +{formatIdr(item.amount, hideAmounts)}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-2 text-[11px] text-[#8B817C]">
+            Belum ada item pemasukan tercatat di siklus/mode ini. Tap <strong>+ Catat</strong> untuk
+            input pemasukan (Gaji, Promo, Bansos, dll) atau <strong>Atur Gaji Tetap</strong>.
+          </p>
+        )}
 
         <div className="mt-3 space-y-1.5 border-t border-[#F2EAE2] pt-3 text-[12px]">
           <div className="flex justify-between">
