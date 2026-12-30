@@ -203,6 +203,23 @@ export function CatatuPengingatTab({
     return cells;
   }, [periodYear, periodMonth, billDatesSet]);
 
+  const rutinCount = useMemo(
+    () =>
+      bills.filter(
+        (b) => b.bill_type === 'REGULAR' && (!selectedIsoDate || b.due_date === selectedIsoDate),
+      ).length,
+    [bills, selectedIsoDate],
+  );
+  const hutangCount = useMemo(
+    () =>
+      bills.filter(
+        (b) =>
+          (b.bill_type === 'INSTALLMENT' || b.bill_type === 'ARREARS') &&
+          (!selectedIsoDate || b.due_date === selectedIsoDate),
+      ).length,
+    [bills, selectedIsoDate],
+  );
+
   const visibleBills = useMemo(() => {
     const base =
       subTab === 'hutang'
@@ -392,7 +409,7 @@ export function CatatuPengingatTab({
             subTab === 'rutin' ? 'bg-white text-[#2B1E20] shadow-sm' : 'text-[#6C625F]'
           }`}
         >
-          Tagihan Rutin
+          Tagihan Rutin ({rutinCount})
         </button>
         <button
           type="button"
@@ -401,7 +418,7 @@ export function CatatuPengingatTab({
             subTab === 'hutang' ? 'bg-white text-[#2B1E20] shadow-sm' : 'text-[#6C625F]'
           }`}
         >
-          Hutang
+          Hutang ({hutangCount})
         </button>
         <button
           type="button"

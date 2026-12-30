@@ -8,6 +8,7 @@ import {
   PiggyBank,
   Plus,
   ShoppingBag,
+  Trash2,
   X,
   Zap,
 } from 'lucide-react';
@@ -70,6 +71,7 @@ export function CatatuLaporanTab({
   const [walletDepoAmt, setWalletDepoAmt] = useState('');
   const [walletTransferTo, setWalletTransferTo] = useState('');
   const [walletTransferAmt, setWalletTransferAmt] = useState('');
+  const [confirmDeleteWallet, setConfirmDeleteWallet] = useState(false);
 
   // Edit Transaction Modal
   const [editingTx, setEditingTx] = useState<TvActivityItem | null>(null);
@@ -109,6 +111,8 @@ export function CatatuLaporanTab({
     setWalletTab('depo');
     setWalletEditName(w.name);
     setWalletDepoAmt('');
+    setConfirmDeleteWallet(false);
+    setWalletError(null);
     const other = health.wallets.find((x) => x.id !== w.id);
     setWalletTransferTo(other?.id ?? '');
     setWalletTransferAmt('');
@@ -721,13 +725,49 @@ export function CatatuLaporanTab({
             {walletError && (
               <p className="rounded-xl bg-red-50 px-3 py-2 text-[12px] text-red-700">{walletError}</p>
             )}
-            <button
-              type="submit"
-              disabled={savingWallet}
-              className="w-full rounded-full bg-[#A63D17] py-2.5 text-[13px] font-semibold text-white"
-            >
-              {savingWallet ? 'Memproses...' : 'Simpan'}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                disabled={savingWallet}
+                className="flex-1 rounded-full bg-[#A63D17] py-2.5 text-[13px] font-semibold text-white"
+              >
+                {savingWallet ? 'Memproses...' : 'Simpan'}
+              </button>
+              {confirmDeleteWallet ? (
+                <button
+                  type="button"
+                  disabled={savingWallet}
+                  onClick={async () => {
+                    if (!activeWallet) return;
+                    setSavingWallet(true);
+                    setWalletError(null);
+                    try {
+                      const res = await catatuApi.deleteWallet(activeWallet.id);
+                      if (res.error) {
+                        setWalletError(res.error);
+                        return;
+                      }
+                      setActiveWallet(null);
+                      await onChanged();
+                    } finally {
+                      setSavingWallet(false);
+                    }
+                  }}
+                  className="rounded-full bg-red-700 px-4 py-2.5 text-[12px] font-semibold text-white"
+                >
+                  Yakin Hapus?
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteWallet(true)}
+                  aria-label="Hapus Wallet"
+                  className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-3.5 py-2.5 text-[12px] font-semibold text-red-700"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Hapus
+                </button>
+              )}
+            </div>
           </form>
         </div>
       )}

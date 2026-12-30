@@ -194,6 +194,8 @@ export const catatuApi = {
     apiReq<{ include_family: boolean }>('PATCH', '/api/auth/preferences', { include_family }),
   updateWallet: (coaId: string, body: { name?: string; holder_user_id?: string | null }) =>
     apiReq<{ id: string; updated: boolean }>('PATCH', `/api/wallets/${encodeURIComponent(coaId)}`, body),
+  deleteWallet: (coaId: string) =>
+    apiReq<{ id: string; deleted: boolean }>('DELETE', `/api/wallets/${encodeURIComponent(coaId)}`),
   depositWallet: (coaId: string, body: { amount: number; note?: string }) =>
     apiReq<{ journal_id: string }>('POST', `/api/wallets/${encodeURIComponent(coaId)}/deposit`, body),
   transferWallets: (body: { from_coa_id: string; to_coa_id: string; amount: number; note?: string }) =>
