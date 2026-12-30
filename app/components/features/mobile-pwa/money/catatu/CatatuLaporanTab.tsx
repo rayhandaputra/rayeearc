@@ -61,6 +61,7 @@ export function CatatuLaporanTab({
   const [newWalletType, setNewWalletType] = useState<'CASH' | 'CREDIT'>('CASH');
   const [newWalletLimit, setNewWalletLimit] = useState('');
   const [savingWallet, setSavingWallet] = useState(false);
+  const [walletError, setWalletError] = useState<string | null>(null);
 
   // Wallet Action Modal (Edit / Depo / Transfer Antar Wallet)
   const [activeWallet, setActiveWallet] = useState<TvWalletItem | null>(null);
@@ -80,13 +81,18 @@ export function CatatuLaporanTab({
     e.preventDefault();
     if (!newWalletName.trim()) return;
     setSavingWallet(true);
+    setWalletError(null);
     try {
-      await catatuApi.createWallet({
+      const res = await catatuApi.createWallet({
         name: newWalletName.trim(),
         wallet_type: newWalletType,
         initial_deposit: newWalletType === 'CASH' ? Number(newWalletDepo || 0) : 0,
         credit_limit: newWalletType === 'CREDIT' ? Number(newWalletLimit || 0) : undefined,
       });
+      if (res.error) {
+        setWalletError(res.error);
+        return;
+      }
       setAddWalletOpen(false);
       setNewWalletName('');
       setNewWalletDepo('');
@@ -605,6 +611,9 @@ export function CatatuLaporanTab({
                 className="w-full rounded-xl border border-[#E2D6C8] bg-white px-3 py-2 font-mono text-[13px]"
               />
             )}
+            {walletError && (
+              <p className="rounded-xl bg-red-50 px-3 py-2 text-[12px] text-red-700">{walletError}</p>
+            )}
             <button
               type="submit"
               disabled={savingWallet}
@@ -709,6 +718,9 @@ export function CatatuLaporanTab({
               />
             )}
 
+            {walletError && (
+              <p className="rounded-xl bg-red-50 px-3 py-2 text-[12px] text-red-700">{walletError}</p>
+            )}
             <button
               type="submit"
               disabled={savingWallet}

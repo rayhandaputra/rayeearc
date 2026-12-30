@@ -213,7 +213,10 @@ export function CatatuRencanaTab({
           { id: 'tabungan', label: `Tabungan (${savingsCoas.length})` },
           { id: 'pemasukan', label: `Pemasukan (${incomePlans.length})` },
           { id: 'belanja', label: `Belanja (${shoppingPlans.length})` },
-          { id: 'saran', label: isHusband ? 'Distribusi' : 'Rincian' },
+          {
+            id: 'saran',
+            label: `${isHusband ? 'Distribusi' : 'Rincian'} (${allocationPlan?.istri_items?.length ?? 0})`,
+          },
         ].map((t) => (
           <button
             key={t.id}
