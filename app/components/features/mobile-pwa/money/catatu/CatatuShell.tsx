@@ -23,6 +23,7 @@ import { FeatureNotesDrawer } from '~/components/features/glow/ui/money/FeatureN
 import { MoneyDetailsDrawer } from '~/components/features/glow/ui/money/MoneyDetailsDrawer';
 import { PaymentModal } from '~/components/features/glow/ui/money/PaymentModal';
 import { QuickRecordModal } from '~/components/features/glow/ui/money/QuickRecordModal';
+import { IncomeControlDrawer } from '~/components/features/glow/ui/money/IncomeControlDrawer';
 import { SalaryTimelineDrawer } from '~/components/features/glow/ui/money/SalaryTimelineDrawer';
 import {
   disableBiometricLock,
@@ -124,6 +125,7 @@ export function CatatuShell() {
   const [payingBill, setPayingBill] = useState<ActiveBillOrInstallment | null>(null);
   const [quickRecordOpen, setQuickRecordOpen] = useState(false);
   const [quickRecordTab, setQuickRecordTab] = useState<'expense' | 'income' | 'transfer'>('expense');
+  const [incomeControlOpen, setIncomeControlOpen] = useState(false);
   const [salaryOpen, setSalaryOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -387,6 +389,7 @@ export function CatatuShell() {
             expenseCoas={expenseCoas}
             totalBudget={totalBudget}
             totalSpent={totalSpent}
+            totalIncome={health.summary.total_income ?? 0}
             hideAmounts={hideAmounts}
             isHusband={isHusband}
             periodKey={health.period.period_key}
@@ -394,6 +397,7 @@ export function CatatuShell() {
             onExecuteBatchTransfer={handleExecuteBatchTransfer}
             onRescueToSuami={handleRescueToSuami}
             onOpenCategories={() => setCategoriesOpen(true)}
+            onOpenIncomeControl={() => setIncomeControlOpen(true)}
           />
         ) : (
           <CatatuLaporanTab
@@ -406,6 +410,7 @@ export function CatatuShell() {
               setQuickRecordTab('income');
               setQuickRecordOpen(true);
             }}
+            onOpenIncomeControl={() => setIncomeControlOpen(true)}
             onOpenSalaryTimeline={() => setSalaryOpen(true)}
             onChanged={loadAll}
           />
@@ -727,6 +732,16 @@ export function CatatuShell() {
         open={salaryOpen}
         onClose={() => setSalaryOpen(false)}
         currentYear={targetYear}
+        onChanged={() => void loadAll()}
+      />
+      <IncomeControlDrawer
+        open={incomeControlOpen}
+        onClose={() => setIncomeControlOpen(false)}
+        year={targetYear}
+        month={targetMonth}
+        scope={includeFamily ? 'family' : 'person'}
+        assetCoas={assetCoas}
+        familyMembers={dashboard?.family_members ?? []}
         onChanged={() => void loadAll()}
       />
       <MoneyDetailsDrawer

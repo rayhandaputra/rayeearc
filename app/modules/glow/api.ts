@@ -492,4 +492,58 @@ export const moneyApi = {
       `/tv/family-health?${q.toString()}`,
     );
   },
+  getIncomeControl: (params: { year?: number; month?: number; scope?: 'family' | 'person' }) => {
+    const q = new URLSearchParams();
+    if (params.year) q.set('year', String(params.year));
+    if (params.month) q.set('month', String(params.month));
+    if (params.scope) q.set('scope', params.scope);
+    return rootApiRequest<import('~/components/features/glow/ui/money/IncomeControlDrawer').IncomeControlResponse>(
+      'GET',
+      `/income/control?${q.toString()}`,
+    );
+  },
+  createIncomeSource: (body: {
+    name: string;
+    monthly_budget?: number;
+    fund_holder_user_id?: string | null;
+    default_wallet_coa_id?: string | null;
+  }) => rootApiRequest('POST', '/income/sources', body),
+  updateIncomeSource: (
+    id: string,
+    patch: {
+      name?: string;
+      monthly_budget?: number;
+      fund_holder_user_id?: string | null;
+      default_wallet_coa_id?: string | null;
+    },
+  ) => rootApiRequest('PATCH', `/income/sources/${encodeURIComponent(id)}`, patch),
+  upsertIncomePlan: (body: {
+    id?: string;
+    period_key: string;
+    coa_id: string;
+    title: string;
+    planned_amount: number;
+    expected_date?: string | null;
+    holder_user_id?: string | null;
+    target_wallet_coa_id?: string | null;
+    is_recurring?: boolean;
+    recurring_day?: number;
+  }) =>
+    rootApiRequest(
+      body.id ? 'PATCH' : 'POST',
+      body.id ? `/income/plans/${encodeURIComponent(body.id)}` : '/income/plans',
+      body,
+    ),
+  deleteIncomePlan: (id: string) =>
+    rootApiRequest('DELETE', `/income/plans/${encodeURIComponent(id)}`),
+  confirmIncomePlan: (
+    id: string,
+    body: { amount?: number; received_date?: string; wallet_coa_id?: string },
+  ) => rootApiRequest('POST', `/income/plans/${encodeURIComponent(id)}/confirm`, body),
+  updateIncomeJournal: (
+    id: string,
+    body: { coa_id: string; wallet_coa_id: string; amount: number; income_date: string; note?: string },
+  ) => rootApiRequest('PATCH', `/income/journals/${encodeURIComponent(id)}`, body),
+  reverseIncomeJournal: (id: string) =>
+    rootApiRequest('DELETE', `/income/journals/${encodeURIComponent(id)}`),
 };

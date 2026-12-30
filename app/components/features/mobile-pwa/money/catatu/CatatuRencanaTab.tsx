@@ -27,6 +27,7 @@ interface CatatuRencanaTabProps {
   expenseCoas: CoaOption[];
   totalBudget: number;
   totalSpent: number;
+  totalIncome: number;
   hideAmounts: boolean;
   isHusband: boolean;
   periodKey?: string;
@@ -34,6 +35,7 @@ interface CatatuRencanaTabProps {
   onExecuteBatchTransfer: (items: AllocationPlanPayload['istri_items']) => Promise<string | null>;
   onRescueToSuami: () => Promise<void>;
   onOpenCategories: () => void;
+  onOpenIncomeControl: () => void;
 }
 
 const ICONS = [ShoppingBag, Zap, Bike, GraduationCap, Wallet];
@@ -59,6 +61,7 @@ export function CatatuRencanaTab({
   expenseCoas,
   totalBudget,
   totalSpent,
+  totalIncome,
   hideAmounts,
   isHusband,
   periodKey,
@@ -66,6 +69,7 @@ export function CatatuRencanaTab({
   onExecuteBatchTransfer,
   onRescueToSuami,
   onOpenCategories,
+  onOpenIncomeControl,
 }: CatatuRencanaTabProps) {
   const [subTab, setSubTab] = useState<'anggaran' | 'belanja' | 'saran'>('anggaran');
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
@@ -160,8 +164,33 @@ export function CatatuRencanaTab({
     await loadShoppingPlans();
   };
 
+  const unallocated = totalIncome - totalBudget;
+
   return (
     <div className="flex flex-col gap-3.5 pb-2">
+      {/* Sumber Dana Pemasukan & Zero-Based Allocation */}
+      <section className="flex items-center justify-between gap-3 rounded-[20px] border border-[#E8DFD5] bg-white px-4 py-3 shadow-xs">
+        <div className="min-w-0">
+          <p className="text-[11px] font-medium text-[#6C625F]">Sumber Dana Pemasukan</p>
+          <p className="font-mono text-[16px] font-bold tabular-nums text-[#1E6B43]">
+            {formatIdr(totalIncome, hideAmounts)}
+          </p>
+          <p className="text-[10.5px] text-[#6C625F]">
+            Sisa belum teranggarkan:{' '}
+            <span className={`font-mono font-bold ${unallocated < 0 ? 'text-red-700' : 'text-[#2B1E20]'}`}>
+              {formatIdr(unallocated, hideAmounts)}
+            </span>
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onOpenIncomeControl}
+          className="shrink-0 rounded-full bg-[#1E6B43] px-3.5 py-2 text-[11.5px] font-semibold text-white"
+        >
+          Kelola Pemasukan
+        </button>
+      </section>
+
       {/* Hero Card: Total Anggaran Aktif */}
       <section className="rounded-[20px] border border-[#E8DFD5] bg-white p-4 shadow-sm">
         <div className="flex items-start justify-between gap-2">

@@ -23,6 +23,7 @@ interface CatatuLaporanTabProps {
   onOpenDetails: () => void;
   onOpenCategories: () => void;
   onOpenAddIncome: () => void;
+  onOpenIncomeControl: () => void;
   onOpenSalaryTimeline: () => void;
   onChanged: () => Promise<void>;
 }
@@ -36,6 +37,7 @@ export function CatatuLaporanTab({
   onOpenDetails,
   onOpenCategories,
   onOpenAddIncome,
+  onOpenIncomeControl,
   onOpenSalaryTimeline,
   onChanged,
 }: CatatuLaporanTabProps) {
@@ -265,22 +267,31 @@ export function CatatuLaporanTab({
               <p className="text-[11px] text-[#6C625F]">● Pemasukan</p>
               <button
                 type="button"
-                onClick={onOpenAddIncome}
-                className="rounded-full bg-[#1E6B43] px-2 py-0.5 text-[10px] font-semibold text-white"
+                onClick={onOpenIncomeControl}
+                className="rounded-full bg-[#1E6B43] px-2.5 py-0.5 text-[10px] font-semibold text-white"
               >
-                + Catat
+                Kelola
               </button>
             </div>
             <p className="mt-1 font-mono text-[15px] font-bold tabular-nums text-[#1E6B43]">
               {formatIdr(incomePlus, hideAmounts)}
             </p>
-            <button
-              type="button"
-              onClick={onOpenSalaryTimeline}
-              className="mt-1 text-[10.5px] font-semibold text-[#A63D17] underline"
-            >
-              Atur Gaji Tetap
-            </button>
+            <div className="mt-1 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onOpenAddIncome}
+                className="text-[10.5px] font-semibold text-[#1E6B43] underline"
+              >
+                + Catat
+              </button>
+              <button
+                type="button"
+                onClick={onOpenSalaryTimeline}
+                className="text-[10.5px] font-semibold text-[#A63D17] underline"
+              >
+                Gaji Tetap
+              </button>
+            </div>
           </div>
           <div className="rounded-2xl bg-[#FAF6F0] p-3">
             <p className="text-[11px] text-[#6C625F]">● Pengeluaran</p>
