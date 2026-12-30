@@ -183,8 +183,15 @@ export const catatuApi = {
     journalId: string,
     body: { target_coa_id?: string; amount?: number; description?: string; journal_date?: string },
   ) => apiReq<{ id: string; updated: boolean }>('PATCH', `/api/transactions/${encodeURIComponent(journalId)}`, body),
-  createWallet: (body: { name: string; holder_user_id?: string | null; initial_deposit?: number }) =>
-    apiReq<{ id: string; name: string }>('POST', '/api/wallets', body),
+  createWallet: (body: {
+    name: string;
+    holder_user_id?: string | null;
+    initial_deposit?: number;
+    wallet_type?: 'CASH' | 'CREDIT';
+    credit_limit?: number;
+  }) => apiReq<{ id: string; name: string; is_credit?: boolean }>('POST', '/api/wallets', body),
+  updatePreferences: (include_family: boolean) =>
+    apiReq<{ include_family: boolean }>('PATCH', '/api/auth/preferences', { include_family }),
   updateWallet: (coaId: string, body: { name?: string; holder_user_id?: string | null }) =>
     apiReq<{ id: string; updated: boolean }>('PATCH', `/api/wallets/${encodeURIComponent(coaId)}`, body),
   depositWallet: (coaId: string, body: { amount: number; note?: string }) =>

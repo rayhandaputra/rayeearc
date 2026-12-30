@@ -92,6 +92,9 @@ export interface TvWalletItem {
   name: string;
   balance: number;
   is_spendable_cash: boolean;
+  is_credit?: boolean;
+  credit_limit?: number;
+  used_amount?: number;
 }
 
 export interface TvActivityItem {

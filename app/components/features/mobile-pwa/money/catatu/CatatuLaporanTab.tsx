@@ -58,6 +58,8 @@ export function CatatuLaporanTab({
   const [addWalletOpen, setAddWalletOpen] = useState(false);
   const [newWalletName, setNewWalletName] = useState('');
   const [newWalletDepo, setNewWalletDepo] = useState('');
+  const [newWalletType, setNewWalletType] = useState<'CASH' | 'CREDIT'>('CASH');
+  const [newWalletLimit, setNewWalletLimit] = useState('');
   const [savingWallet, setSavingWallet] = useState(false);
 
   // Wallet Action Modal (Edit / Depo / Transfer Antar Wallet)
@@ -81,11 +83,15 @@ export function CatatuLaporanTab({
     try {
       await catatuApi.createWallet({
         name: newWalletName.trim(),
-        initial_deposit: Number(newWalletDepo || 0),
+        wallet_type: newWalletType,
+        initial_deposit: newWalletType === 'CASH' ? Number(newWalletDepo || 0) : 0,
+        credit_limit: newWalletType === 'CREDIT' ? Number(newWalletLimit || 0) : undefined,
       });
       setAddWalletOpen(false);
       setNewWalletName('');
       setNewWalletDepo('');
+      setNewWalletLimit('');
+      setNewWalletType('CASH');
       await onChanged();
     } finally {
       setSavingWallet(false);
@@ -198,6 +204,40 @@ export function CatatuLaporanTab({
         </div>
         <div className="flex gap-2.5 overflow-x-auto pb-1">
           {health.wallets.map((w, idx) => {
+            if (w.is_credit) {
+              const used = w.used_amount ?? 0;
+              const isUsed = used > 0;
+              return (
+                <button
+                  key={w.id}
+                  type="button"
+                  onClick={() => openWalletModal(w)}
+                  className={`min-w-[165px] shrink-0 rounded-[18px] p-3.5 text-left transition active:scale-[0.98] ${
+                    isUsed
+                      ? 'border-2 border-red-500 bg-red-50/45 text-[#2B1E20]'
+                      : 'border border-[#D6D0C8] bg-[#F1EFEA] text-[#57534E] opacity-50'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span>Wallet Kredit</span>
+                    <span className="font-semibold">
+                      {isUsed ? 'Terpakai' : '0% Dipakai'}
+                    </span>
+                  </div>
+                  <p className="mt-2 truncate text-[12px] font-medium">{w.name}</p>
+                  <p
+                    className={`mt-0.5 font-mono text-[16px] font-bold tabular-nums ${
+                      isUsed ? 'text-red-700' : 'text-[#57534E]'
+                    }`}
+                  >
+                    {isUsed ? `−${formatIdr(used, hideAmounts)}` : formatIdr(0, hideAmounts)}
+                  </p>
+                  <p className="mt-1 text-[10.5px] text-[#6C625F]">
+                    Limit {formatIdr(w.credit_limit ?? 0, hideAmounts)}
+                  </p>
+                </button>
+              );
+            }
             const isFirst = idx === 0;
             return (
               <button
@@ -300,25 +340,6 @@ export function CatatuLaporanTab({
             </p>
           </div>
         </div>
-
-        {(health.salary_metrics?.income_breakdown?.length ?? 0) > 0 ? (
-          <div className="mt-2.5 space-y-1 rounded-xl bg-[#FAF6F0] px-3 py-2 text-[11px]">
-            <p className="font-semibold text-[#6C625F]">Rincian Item Pemasukan</p>
-            {health.salary_metrics?.income_breakdown?.map((item) => (
-              <div key={item.source} className="flex justify-between">
-                <span className="truncate text-[#2B1E20]">{item.source}</span>
-                <span className="font-mono font-semibold text-[#1E6B43]">
-                  +{formatIdr(item.amount, hideAmounts)}
-                </span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="mt-2 text-[11px] text-[#8B817C]">
-            Belum ada item pemasukan tercatat di siklus/mode ini. Tap <strong>+ Catat</strong> untuk
-            input pemasukan (Gaji, Promo, Bansos, dll) atau <strong>Atur Gaji Tetap</strong>.
-          </p>
-        )}
 
         <div className="mt-3 space-y-1.5 border-t border-[#F2EAE2] pt-3 text-[12px]">
           <div className="flex justify-between">
@@ -534,21 +555,56 @@ export function CatatuLaporanTab({
                 <X className="h-4 w-4" />
               </button>
             </div>
+            <div className="grid grid-cols-2 rounded-full border border-[#E8DFD5] bg-white p-1 text-[12px]">
+              <button
+                type="button"
+                onClick={() => setNewWalletType('CASH')}
+                className={`rounded-full py-1.5 font-semibold ${
+                  newWalletType === 'CASH' ? 'bg-[#A63D17] text-white' : 'text-[#6C625F]'
+                }`}
+              >
+                Dompet / Bank
+              </button>
+              <button
+                type="button"
+                onClick={() => setNewWalletType('CREDIT')}
+                className={`rounded-full py-1.5 font-semibold ${
+                  newWalletType === 'CREDIT' ? 'bg-red-700 text-white' : 'text-[#6C625F]'
+                }`}
+              >
+                Wallet Kredit (CC)
+              </button>
+            </div>
             <input
               type="text"
               value={newWalletName}
               onChange={(e) => setNewWalletName(e.target.value)}
               required
-              placeholder="Nama dompet (mis. Kantong Suami / BCA)"
+              placeholder={
+                newWalletType === 'CREDIT'
+                  ? 'Nama kartu kredit (mis. CC Bank Mega)'
+                  : 'Nama dompet (mis. Kantong Suami / BCA)'
+              }
               className="w-full rounded-xl border border-[#E2D6C8] bg-white px-3 py-2 text-[13px]"
             />
-            <input
-              type="number"
-              value={newWalletDepo}
-              onChange={(e) => setNewWalletDepo(e.target.value)}
-              placeholder="Saldo awal opsional (Rp)"
-              className="w-full rounded-xl border border-[#E2D6C8] bg-white px-3 py-2 font-mono text-[13px]"
-            />
+            {newWalletType === 'CREDIT' ? (
+              <input
+                type="number"
+                value={newWalletLimit}
+                onChange={(e) => setNewWalletLimit(e.target.value)}
+                required
+                placeholder="Limit Kartu Kredit (Rp)"
+                className="w-full rounded-xl border border-[#E2D6C8] bg-white px-3 py-2 font-mono text-[13px]"
+              />
+            ) : (
+              <input
+                type="number"
+                value={newWalletDepo}
+                onChange={(e) => setNewWalletDepo(e.target.value)}
+                placeholder="Saldo awal opsional (Rp)"
+                className="w-full rounded-xl border border-[#E2D6C8] bg-white px-3 py-2 font-mono text-[13px]"
+              />
+            )}
             <button
               type="submit"
               disabled={savingWallet}

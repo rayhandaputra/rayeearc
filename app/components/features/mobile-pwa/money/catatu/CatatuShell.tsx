@@ -23,7 +23,7 @@ import { FeatureNotesDrawer } from '~/components/features/glow/ui/money/FeatureN
 import { MoneyDetailsDrawer } from '~/components/features/glow/ui/money/MoneyDetailsDrawer';
 import { PaymentModal } from '~/components/features/glow/ui/money/PaymentModal';
 import { QuickRecordModal } from '~/components/features/glow/ui/money/QuickRecordModal';
-import { IncomeControlDrawer } from '~/components/features/glow/ui/money/IncomeControlDrawer';
+import { IncomeControlDrawer, type IncomePlanItem } from '~/components/features/glow/ui/money/IncomeControlDrawer';
 import { SalaryTimelineDrawer } from '~/components/features/glow/ui/money/SalaryTimelineDrawer';
 import {
   disableBiometricLock,
@@ -114,13 +114,15 @@ export function CatatuShell() {
   const targetMonth = (totalMonths % 12) + 1;
 
   const [includeFamily, setIncludeFamily] = useState(false);
+  const [prefsLoaded, setPrefsLoaded] = useState(false);
   const [activeTab, setActiveTab] = useState<CatatuTab>('laporan');
   const [health, setHealth] = useState<TvFamilyHealthPayload | null>(null);
   const [dashboard, setDashboard] = useState<MoneyDashboardPayload | null>(null);
   const [allocationPlan, setAllocationPlan] = useState<AllocationPlanPayload | null>(null);
   const [claimsData, setClaimsData] = useState<ActorClaimsPayload | null>(null);
+  const [incomePlans, setIncomePlans] = useState<IncomePlanItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [hideAmounts, setHideAmounts] = useState(false);
+  const [hideAmounts] = useState(false);
 
   const [payingBill, setPayingBill] = useState<ActiveBillOrInstallment | null>(null);
   const [quickRecordOpen, setQuickRecordOpen] = useState(false);
@@ -154,6 +156,7 @@ export function CatatuShell() {
             member_label?: string;
             email?: string | null;
             family_code?: string;
+            include_family?: boolean;
           };
         };
         user?: {
@@ -162,11 +165,18 @@ export function CatatuShell() {
           member_label?: string;
           email?: string | null;
           family_code?: string;
+          include_family?: boolean;
         };
       } | null;
 
       const u = meJson?.data?.user ?? meJson?.user;
       const activeUserId = u?.id ?? sessionUser.id;
+      let effectiveIncludeFamily = includeFamily;
+      if (!prefsLoaded && u && typeof u.include_family === 'boolean') {
+        effectiveIncludeFamily = u.include_family;
+        setIncludeFamily(u.include_family);
+        setPrefsLoaded(true);
+      }
       if (u?.member_label) {
         const husband = u.member_label.toLowerCase() !== 'istri';
         setIsHusband(husband);
@@ -181,32 +191,38 @@ export function CatatuShell() {
         });
       }
 
-      const [hRes, dRes, pRes, cRes] = await Promise.all([
+      const [hRes, dRes, pRes, cRes, incRes] = await Promise.all([
         catatuApi.getScopedFamilyHealth({
           year: targetYear,
           month: targetMonth,
           userId: activeUserId,
-          includeFamily,
+          includeFamily: effectiveIncludeFamily,
         }),
         moneyApi.getDashboard(
           targetYear,
           targetMonth,
           'month',
-          includeFamily ? 'family' : 'person',
+          effectiveIncludeFamily ? 'family' : 'person',
           activeUserId,
         ),
         catatuApi.getAllocationPlan(targetYear, targetMonth),
         catatuApi.listActorClaims(`${targetYear}-${String(targetMonth).padStart(2, '0')}`),
+        moneyApi.getIncomeControl({
+          year: targetYear,
+          month: targetMonth,
+          scope: effectiveIncludeFamily ? 'family' : 'person',
+        }),
       ]);
 
       if (hRes.data) setHealth(hRes.data as TvFamilyHealthPayload);
       if (dRes.data) setDashboard(dRes.data as MoneyDashboardPayload);
       if (pRes.data) setAllocationPlan(pRes.data);
       if (cRes.data) setClaimsData(cRes.data);
+      if (incRes.data) setIncomePlans(incRes.data.plans ?? []);
     } finally {
       setLoading(false);
     }
-  }, [targetYear, targetMonth, includeFamily, sessionUser.id]);
+  }, [targetYear, targetMonth, includeFamily, prefsLoaded, sessionUser.id]);
 
   useEffect(() => {
     void loadAll();
@@ -286,7 +302,7 @@ export function CatatuShell() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-80px)] w-full max-w-md flex-col bg-[#FAF6F0] text-[#2B1E20]">
-      {/* Top Bar Bersih: Kiri (Icon + Bulan + Rentang tanpa tahun), Kanan (< Rentang >) */}
+      {/* Top Bar Bersih: Kiri (Icon + Bulan + Badge Keluarga + Rentang), Kanan (< >) */}
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[#EDE4DA] bg-[#FAF6F0]/95 px-3 py-2.5 backdrop-blur">
         <button
           type="button"
@@ -301,12 +317,19 @@ export function CatatuShell() {
             <BookOpenText className="h-4 w-4" />
           </div>
           <div>
-            <p className="text-[14.5px] font-bold leading-tight text-[#2B1E20]">{monthLabel}</p>
+            <div className="flex items-center gap-1.5">
+              <p className="text-[14.5px] font-bold leading-tight text-[#2B1E20]">{monthLabel}</p>
+              {includeFamily && (
+                <span className="rounded-full bg-[#DDF3E4] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-[#1E6B43]">
+                  Keluarga
+                </span>
+              )}
+            </div>
             <p className="text-[11px] font-medium text-[#8B817C]">{shortCycle}</p>
           </div>
         </button>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setPeriodOffset((v) => v - 1)}
@@ -315,9 +338,6 @@ export function CatatuShell() {
           >
             <ChevronLeft className="h-3.5 w-3.5" />
           </button>
-          <span className="rounded-full border border-[#E2D6C8] bg-[#F5EFE8] px-2.5 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-wide text-[#4A413E]">
-            {shortCycle}
-          </span>
           <button
             type="button"
             onClick={() => setPeriodOffset((v) => v + 1)}
@@ -325,22 +345,6 @@ export function CatatuShell() {
             className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E2D6C8] bg-white text-[#4A413E]"
           >
             <ChevronRight className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setHideAmounts((v) => !v)}
-            aria-label="Sembunyikan angka"
-            className="ml-0.5 flex h-7 w-7 items-center justify-center rounded-full border border-[#E2D6C8] bg-white text-[#6C625F]"
-          >
-            {hideAmounts ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => void loadAll()}
-            aria-label="Muat ulang"
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E2D6C8] bg-white text-[#6C625F]"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </header>
@@ -386,6 +390,8 @@ export function CatatuShell() {
         ) : activeTab === 'rencana' ? (
           <CatatuRencanaTab
             budgets={health.budget_allocations}
+            savingsCoas={assetCoas.filter((c) => (c.monthly_budget ?? 0) > 0)}
+            incomePlans={incomePlans}
             expenseCoas={expenseCoas}
             totalBudget={totalBudget}
             totalSpent={totalSpent}
@@ -508,7 +514,12 @@ export function CatatuShell() {
                   <input
                     type="checkbox"
                     checked={includeFamily}
-                    onChange={(e) => setIncludeFamily(e.target.checked)}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setIncludeFamily(next);
+                      setPrefsLoaded(true);
+                      void catatuApi.updatePreferences(next);
+                    }}
                     className="h-4 w-4 accent-[#A63D17]"
                   />
                 </label>

@@ -12,6 +12,7 @@ import {
   Wallet,
   Zap,
 } from 'lucide-react';
+import type { IncomePlanItem } from '~/components/features/glow/ui/money/IncomeControlDrawer';
 import type { CoaOption } from '~/components/features/glow/types';
 import { formatIdr } from '../format';
 import type { TvBudgetAllocation } from '../tv-health-types';
@@ -24,6 +25,8 @@ import {
 
 interface CatatuRencanaTabProps {
   budgets: TvBudgetAllocation[];
+  savingsCoas: CoaOption[];
+  incomePlans: IncomePlanItem[];
   expenseCoas: CoaOption[];
   totalBudget: number;
   totalSpent: number;
@@ -58,6 +61,8 @@ function formatCompact(n: number): string {
 
 export function CatatuRencanaTab({
   budgets,
+  savingsCoas,
+  incomePlans,
   expenseCoas,
   totalBudget,
   totalSpent,
@@ -71,7 +76,7 @@ export function CatatuRencanaTab({
   onOpenCategories,
   onOpenIncomeControl,
 }: CatatuRencanaTabProps) {
-  const [subTab, setSubTab] = useState<'anggaran' | 'belanja' | 'saran'>('anggaran');
+  const [subTab, setSubTab] = useState<'anggaran' | 'tabungan' | 'pemasukan' | 'belanja' | 'saran'>('anggaran');
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [batchFeedback, setBatchFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
@@ -224,18 +229,22 @@ export function CatatuRencanaTab({
         </div>
       </section>
 
-      {/* Segmented 3-Pill */}
-      <div className="grid grid-cols-3 rounded-full border border-[#E8DFD5] bg-[#F5EFE8] p-1 text-[12px]">
+      {/* Segmented Pills: Pengeluaran (-), Tabungan (+), Pemasukan (+), Belanja, Distribusi */}
+      <div className="flex gap-1 overflow-x-auto rounded-full border border-[#E8DFD5] bg-[#F5EFE8] p-1 text-[11.5px]">
         {[
-          { id: 'anggaran', label: 'Anggaran' },
-          { id: 'belanja', label: 'Belanja' },
-          { id: 'saran', label: isHusband ? 'Distribusi' : 'Rincian Suami' },
+          { id: 'anggaran', label: `Pengeluaran (${budgets.length})` },
+          { id: 'tabungan', label: `Tabungan (${savingsCoas.length})` },
+          { id: 'pemasukan', label: `Pemasukan (${incomePlans.length})` },
+          { id: 'belanja', label: `Belanja (${shoppingPlans.length})` },
+          { id: 'saran', label: isHusband ? 'Distribusi' : 'Rincian' },
         ].map((t) => (
           <button
             key={t.id}
             type="button"
-            onClick={() => setSubTab(t.id as 'anggaran' | 'belanja' | 'saran')}
-            className={`rounded-full py-1.5 font-semibold transition ${
+            onClick={() =>
+              setSubTab(t.id as 'anggaran' | 'tabungan' | 'pemasukan' | 'belanja' | 'saran')
+            }
+            className={`shrink-0 rounded-full px-3 py-1.5 font-semibold transition ${
               subTab === t.id ? 'bg-white text-[#2B1E20] shadow-sm' : 'text-[#6C625F]'
             }`}
           >
@@ -244,7 +253,86 @@ export function CatatuRencanaTab({
         ))}
       </div>
 
-      {subTab === 'belanja' ? (
+      {subTab === 'tabungan' ? (
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between px-1 text-[12px]">
+            <span className="font-semibold text-[#2B1E20]">
+              Anggaran Positif · Tabungan ({savingsCoas.length} Pos)
+            </span>
+            <button
+              type="button"
+              onClick={onOpenCategories}
+              className="font-semibold text-[#1E6B43]"
+            >
+              Atur Tabungan
+            </button>
+          </div>
+          {savingsCoas.length === 0 ? (
+            <div className="rounded-[18px] border border-[#E8DFD5] bg-white p-4 text-center text-[12px] text-[#6C625F]">
+              Belum ada pos tabungan positif.
+            </div>
+          ) : (
+            savingsCoas.map((s) => (
+              <div
+                key={s.id}
+                className="flex items-center justify-between rounded-[18px] border border-[#DDF3E4] bg-white p-3.5 shadow-xs"
+              >
+                <div>
+                  <p className="text-[13.5px] font-bold text-[#2B1E20]">{s.name}</p>
+                  <p className="text-[11px] text-[#6C625F]">
+                    Target/bln: {formatIdr(s.monthly_budget ?? 0, hideAmounts)}
+                  </p>
+                </div>
+                <span className="font-mono text-[14px] font-bold text-[#1E6B43]">
+                  +{formatIdr(s.balance ?? 0, hideAmounts)}
+                </span>
+              </div>
+            ))
+          )}
+        </section>
+      ) : subTab === 'pemasukan' ? (
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between px-1 text-[12px]">
+            <span className="font-semibold text-[#2B1E20]">
+              Anggaran Positif · Pemasukan ({incomePlans.length} Item)
+            </span>
+            <button
+              type="button"
+              onClick={onOpenIncomeControl}
+              className="font-semibold text-[#1E6B43]"
+            >
+              + Kelola Pemasukan
+            </button>
+          </div>
+          {incomePlans.length === 0 ? (
+            <div className="rounded-[18px] border border-[#E8DFD5] bg-white p-4 text-center text-[12px] text-[#6C625F]">
+              Belum ada rencana pemasukan di siklus ini.
+            </div>
+          ) : (
+            incomePlans.map((p) => (
+              <div
+                key={p.id}
+                className="flex items-center justify-between rounded-[18px] border border-[#DDF3E4] bg-white p-3.5 shadow-xs"
+              >
+                <div>
+                  <p className="text-[13.5px] font-bold text-[#2B1E20]">{p.title}</p>
+                  <p className="text-[11px] text-[#6C625F]">
+                    {p.coa_name} {p.is_recurring ? `· Berulang Tgl ${p.recurring_day}` : '· Sekali'}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-mono text-[13.5px] font-bold text-[#1E6B43]">
+                    +{formatIdr(p.planned_amount, hideAmounts)}
+                  </p>
+                  <p className="text-[10.5px] text-[#6C625F]">
+                    {p.status === 'RECEIVED' ? 'Sudah Masuk' : 'Proyeksi'}
+                  </p>
+                </div>
+              </div>
+            ))
+          )}
+        </section>
+      ) : subTab === 'belanja' ? (
         <div className="space-y-3">
           {/* Form Tambah Card Belanja Mingguan */}
           <form
