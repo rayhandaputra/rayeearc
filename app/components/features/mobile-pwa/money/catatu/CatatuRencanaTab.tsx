@@ -3,6 +3,7 @@ import {
   Bike,
   Check,
   GraduationCap,
+  Pencil,
   Plus,
   Send,
   ShoppingBag,
@@ -10,8 +11,10 @@ import {
   Sparkles,
   Trash2,
   Wallet,
+  X,
   Zap,
 } from 'lucide-react';
+import { moneyApi } from '~/modules/glow/api';
 import type { IncomePlanItem } from '~/components/features/glow/ui/money/IncomeControlDrawer';
 import type { CoaOption } from '~/components/features/glow/types';
 import { formatIdr } from '../format';
@@ -39,6 +42,7 @@ interface CatatuRencanaTabProps {
   onRescueToSuami: () => Promise<void>;
   onOpenCategories: () => void;
   onOpenIncomeControl: () => void;
+  onChanged: () => Promise<void>;
 }
 
 const ICONS = [ShoppingBag, Zap, Bike, GraduationCap, Wallet];
@@ -75,6 +79,7 @@ export function CatatuRencanaTab({
   onRescueToSuami,
   onOpenCategories,
   onOpenIncomeControl,
+  onChanged,
 }: CatatuRencanaTabProps) {
   const [subTab, setSubTab] = useState<'anggaran' | 'tabungan' | 'pemasukan' | 'belanja' | 'saran'>('anggaran');
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
@@ -88,6 +93,23 @@ export function CatatuRencanaTab({
   const [newItemTextByPlan, setNewItemTextByPlan] = useState<Record<string, string>>({});
   const [mapCoaByPlan, setMapCoaByPlan] = useState<Record<string, string>>({});
   const [mapAmtByPlan, setMapAmtByPlan] = useState<Record<string, string>>({});
+
+  // Edit Modals: Pengeluaran / Tabungan & Pemasukan
+  const [editingCategory, setEditingCategory] = useState<{
+    id: string;
+    kind: 'EXPENSE' | 'SAVINGS';
+    name: string;
+    amount: string;
+  } | null>(null);
+  const [editingIncomePlan, setEditingIncomePlan] = useState<{
+    plan: IncomePlanItem;
+    title: string;
+    amount: string;
+    isRecurring: boolean;
+    day: string;
+  } | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
 
   const loadShoppingPlans = async () => {
     const res = await catatuApi.listShoppingPlans(periodKey);
@@ -263,9 +285,27 @@ export function CatatuRencanaTab({
                     Target/bln: {formatIdr(s.monthly_budget ?? 0, hideAmounts)}
                   </p>
                 </div>
-                <span className="font-mono text-[14px] font-bold text-[#1E6B43]">
-                  +{formatIdr(s.balance ?? 0, hideAmounts)}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[14px] font-bold text-[#1E6B43]">
+                    +{formatIdr(s.balance ?? 0, hideAmounts)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditError(null);
+                      setEditingCategory({
+                        id: s.id,
+                        kind: 'SAVINGS',
+                        name: s.name,
+                        amount: String(s.monthly_budget ?? 0),
+                      });
+                    }}
+                    aria-label={`Edit tabungan ${s.name}`}
+                    className="rounded-full p-1.5 text-[#6C625F] hover:bg-[#FAF6F0]"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             ))
           )}
@@ -316,13 +356,32 @@ export function CatatuRencanaTab({
                     {p.coa_name} {p.is_recurring ? `· Berulang Tgl ${p.recurring_day}` : '· Sekali'}
                   </p>
                 </div>
-                <div className="text-right">
-                  <p className="font-mono text-[13.5px] font-bold text-[#1E6B43]">
-                    +{formatIdr(p.planned_amount, hideAmounts)}
-                  </p>
-                  <p className="text-[10.5px] text-[#6C625F]">
-                    {p.status === 'RECEIVED' ? 'Sudah Masuk' : 'Proyeksi'}
-                  </p>
+                <div className="flex items-center gap-2">
+                  <div className="text-right">
+                    <p className="font-mono text-[13.5px] font-bold text-[#1E6B43]">
+                      +{formatIdr(p.planned_amount, hideAmounts)}
+                    </p>
+                    <p className="text-[10.5px] text-[#6C625F]">
+                      {p.status === 'RECEIVED' ? 'Sudah Masuk' : 'Proyeksi'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditError(null);
+                      setEditingIncomePlan({
+                        plan: p,
+                        title: p.title,
+                        amount: String(p.planned_amount),
+                        isRecurring: p.is_recurring,
+                        day: String(p.recurring_day ?? 28),
+                      });
+                    }}
+                    aria-label={`Edit pemasukan ${p.title}`}
+                    className="rounded-full p-1.5 text-[#6C625F] hover:bg-[#FAF6F0]"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
                 </div>
               </div>
             ))
@@ -662,8 +721,26 @@ export function CatatuRencanaTab({
                       </p>
                     </div>
                   </div>
-                  <div className="shrink-0 text-right font-mono text-[12px] font-semibold tabular-nums text-[#2B1E20]">
-                    {hideAmounts ? '••••' : `${formatIdr(b.spent)} / ${formatCompact(b.budget)}`}
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span className="text-right font-mono text-[12px] font-semibold tabular-nums text-[#2B1E20]">
+                      {hideAmounts ? '••••' : `${formatIdr(b.spent)} / ${formatCompact(b.budget)}`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditError(null);
+                        setEditingCategory({
+                          id: b.id,
+                          kind: 'EXPENSE',
+                          name: b.name,
+                          amount: String(b.budget),
+                        });
+                      }}
+                      aria-label={`Edit anggaran ${b.name}`}
+                      className="rounded-full p-1 text-[#6C625F] hover:bg-[#FAF6F0]"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                 </div>
                 <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#F2EAE2]">
@@ -676,6 +753,191 @@ export function CatatuRencanaTab({
             );
           })}
         </section>
+      )}
+
+      {/* Modal Edit Anggaran Pengeluaran / Tabungan */}
+      {editingCategory && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center"
+          onClick={() => setEditingCategory(null)}
+        >
+          <form
+            onSubmit={async (e: FormEvent) => {
+              e.preventDefault();
+              setSavingEdit(true);
+              setEditError(null);
+              try {
+                const res = await moneyApi.updateCategory(editingCategory.id, {
+                  name: editingCategory.name.trim(),
+                  monthly_budget: Math.max(0, Math.round(Number(editingCategory.amount || 0))),
+                });
+                if (res.error) {
+                  setEditError(res.error);
+                  return;
+                }
+                setEditingCategory(null);
+                await onChanged();
+              } finally {
+                setSavingEdit(false);
+              }
+            }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md space-y-3 rounded-[24px] border border-[#E8DFD5] bg-[#FAF6F0] p-5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-[15px] font-bold text-[#2B1E20]">
+                {editingCategory.kind === 'SAVINGS'
+                  ? 'Edit Pos Tabungan'
+                  : 'Edit Anggaran Pengeluaran'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingCategory(null)}
+                className="rounded-full p-1 text-[#6C625F]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <input
+              type="text"
+              value={editingCategory.name}
+              onChange={(e) =>
+                setEditingCategory((prev) => (prev ? { ...prev, name: e.target.value } : null))
+              }
+              required
+              placeholder="Nama pos"
+              className="w-full rounded-xl border border-[#E2D6C8] bg-white px-3 py-2 text-[13px]"
+            />
+            <input
+              type="number"
+              value={editingCategory.amount}
+              onChange={(e) =>
+                setEditingCategory((prev) => (prev ? { ...prev, amount: e.target.value } : null))
+              }
+              required
+              placeholder="Nominal target bulanan (Rp)"
+              className="w-full rounded-xl border border-[#E2D6C8] bg-white px-3 py-2 font-mono text-[13px]"
+            />
+            {editError && (
+              <p className="rounded-xl bg-red-50 px-3 py-2 text-[12px] text-red-700">{editError}</p>
+            )}
+            <button
+              type="submit"
+              disabled={savingEdit}
+              className="w-full rounded-full bg-[#A63D17] py-2.5 text-[13px] font-semibold text-white"
+            >
+              {savingEdit ? 'Menyimpan...' : 'Simpan Perubahan'}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Modal Edit Anggaran Pemasukan */}
+      {editingIncomePlan && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center"
+          onClick={() => setEditingIncomePlan(null)}
+        >
+          <form
+            onSubmit={async (e: FormEvent) => {
+              e.preventDefault();
+              setSavingEdit(true);
+              setEditError(null);
+              try {
+                const res = await moneyApi.upsertIncomePlan({
+                  id: editingIncomePlan.plan.id,
+                  period_key: editingIncomePlan.plan.period_key,
+                  coa_id: editingIncomePlan.plan.coa_id,
+                  title: editingIncomePlan.title.trim(),
+                  planned_amount: Math.max(
+                    0,
+                    Math.round(Number(editingIncomePlan.amount || 0)),
+                  ),
+                  is_recurring: editingIncomePlan.isRecurring,
+                  recurring_day: Number(editingIncomePlan.day) || 28,
+                });
+                if (res.error) {
+                  setEditError(res.error);
+                  return;
+                }
+                setEditingIncomePlan(null);
+                await onChanged();
+              } finally {
+                setSavingEdit(false);
+              }
+            }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md space-y-3 rounded-[24px] border border-[#E8DFD5] bg-[#FAF6F0] p-5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-[15px] font-bold text-[#2B1E20]">Edit Anggaran Pemasukan</h3>
+              <button
+                type="button"
+                onClick={() => setEditingIncomePlan(null)}
+                className="rounded-full p-1 text-[#6C625F]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <input
+              type="text"
+              value={editingIncomePlan.title}
+              onChange={(e) =>
+                setEditingIncomePlan((prev) => (prev ? { ...prev, title: e.target.value } : null))
+              }
+              required
+              placeholder="Nama pemasukan"
+              className="w-full rounded-xl border border-[#E2D6C8] bg-white px-3 py-2 text-[13px]"
+            />
+            <input
+              type="number"
+              value={editingIncomePlan.amount}
+              onChange={(e) =>
+                setEditingIncomePlan((prev) => (prev ? { ...prev, amount: e.target.value } : null))
+              }
+              required
+              placeholder="Nominal target (Rp)"
+              className="w-full rounded-xl border border-[#E2D6C8] bg-white px-3 py-2 font-mono text-[13px]"
+            />
+            <div className="flex items-center justify-between gap-2 text-[12px]">
+              <label className="flex items-center gap-1.5 font-medium text-[#2B1E20]">
+                <input
+                  type="checkbox"
+                  checked={editingIncomePlan.isRecurring}
+                  onChange={(e) =>
+                    setEditingIncomePlan((prev) =>
+                      prev ? { ...prev, isRecurring: e.target.checked } : null,
+                    )
+                  }
+                  className="accent-[#1E6B43]"
+                />
+                Berulang tiap siklus
+              </label>
+              {editingIncomePlan.isRecurring && (
+                <input
+                  type="number"
+                  min={1}
+                  max={28}
+                  value={editingIncomePlan.day}
+                  onChange={(e) =>
+                    setEditingIncomePlan((prev) => (prev ? { ...prev, day: e.target.value } : null))
+                  }
+                  className="w-16 rounded-lg border border-[#E2D6C8] bg-white px-2 py-1 text-center font-mono text-[12px]"
+                />
+              )}
+            </div>
+            {editError && (
+              <p className="rounded-xl bg-red-50 px-3 py-2 text-[12px] text-red-700">{editError}</p>
+            )}
+            <button
+              type="submit"
+              disabled={savingEdit}
+              className="w-full rounded-full bg-[#1E6B43] py-2.5 text-[13px] font-semibold text-white"
+            >
+              {savingEdit ? 'Menyimpan...' : 'Simpan Pemasukan'}
+            </button>
+          </form>
+        </div>
       )}
     </div>
   );

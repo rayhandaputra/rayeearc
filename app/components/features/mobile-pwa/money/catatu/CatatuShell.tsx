@@ -404,6 +404,7 @@ export function CatatuShell() {
             onRescueToSuami={handleRescueToSuami}
             onOpenCategories={() => setCategoriesOpen(true)}
             onOpenIncomeControl={() => setIncomeControlOpen(true)}
+            onChanged={loadAll}
           />
         ) : (
           <CatatuLaporanTab
