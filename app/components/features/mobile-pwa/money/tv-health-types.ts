@@ -78,6 +78,8 @@ export interface TvBillItem {
   is_paid?: boolean;
   loan_journal_id?: string;
   coa_id?: string | null;
+  coa_name?: string | null;
+  is_recurring?: boolean;
   holder_user_id?: string | null;
   holder_label: string;
   executor_user_id?: string | null;

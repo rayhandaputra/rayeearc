@@ -302,6 +302,7 @@ export const moneyApi = {
     end_period?: string;
     due_day?: number;
     coa_id?: string | null;
+    is_recurring?: boolean;
   }) => rootApiRequest('POST', '/bills', body),
   updateBill: (
     id: string,
@@ -317,6 +318,7 @@ export const moneyApi = {
       end_period?: string;
       due_day?: number;
       coa_id?: string | null;
+      is_recurring?: boolean;
     },
   ) => rootApiRequest('PATCH', `/bills/${encodeURIComponent(id)}`, patch),
   deleteBill: (id: string) => rootApiRequest('DELETE', `/bills/${encodeURIComponent(id)}`),
@@ -540,6 +542,10 @@ export const moneyApi = {
     id: string,
     body: { amount?: number; received_date?: string; wallet_coa_id?: string },
   ) => rootApiRequest('POST', `/income/plans/${encodeURIComponent(id)}/confirm`, body),
+  addIncomeIntervention: (
+    id: string,
+    body: { effective_from: string; amount: number; note?: string | null },
+  ) => rootApiRequest('POST', `/income/plans/${encodeURIComponent(id)}/interventions`, body),
   updateIncomeJournal: (
     id: string,
     body: { coa_id: string; wallet_coa_id: string; amount: number; income_date: string; note?: string },

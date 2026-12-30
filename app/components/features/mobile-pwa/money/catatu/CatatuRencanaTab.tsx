@@ -108,6 +108,10 @@ export function CatatuRencanaTab({
     isRecurring: boolean;
     day: string;
   } | null>(null);
+  const [interventionTarget, setInterventionTarget] = useState<IncomePlanItem | null>(null);
+  const [intPeriod, setIntPeriod] = useState('2027-01');
+  const [intAmount, setIntAmount] = useState('');
+  const [intNote, setIntNote] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
 
@@ -348,41 +352,75 @@ export function CatatuRencanaTab({
             incomePlans.map((p) => (
               <div
                 key={p.id}
-                className="flex items-center justify-between rounded-[18px] border border-[#DDF3E4] bg-white p-3.5 shadow-xs"
+                className="rounded-[18px] border border-[#DDF3E4] bg-white p-3.5 shadow-xs"
               >
-                <div>
-                  <p className="text-[13.5px] font-bold text-[#2B1E20]">{p.title}</p>
-                  <p className="text-[11px] text-[#6C625F]">
-                    {p.coa_name} {p.is_recurring ? `· Berulang Tgl ${p.recurring_day}` : '· Sekali'}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="text-right">
-                    <p className="font-mono text-[13.5px] font-bold text-[#1E6B43]">
-                      +{formatIdr(p.planned_amount, hideAmounts)}
-                    </p>
-                    <p className="text-[10.5px] text-[#6C625F]">
-                      {p.status === 'RECEIVED' ? 'Sudah Masuk' : 'Proyeksi'}
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[13.5px] font-bold text-[#2B1E20]">{p.title}</p>
+                    <p className="text-[11px] text-[#6C625F]">
+                      {p.coa_name} {p.is_recurring ? `· Berulang Tgl ${p.recurring_day}` : '· Sekali'}
                     </p>
                   </div>
+                  <div className="flex items-center gap-1.5">
+                    <div className="text-right">
+                      <p className="font-mono text-[13.5px] font-bold text-[#1E6B43]">
+                        +{formatIdr(p.planned_amount, hideAmounts)}
+                      </p>
+                      <p className="text-[10.5px] text-[#6C625F]">
+                        {p.status === 'RECEIVED' ? 'Sudah Masuk' : 'Proyeksi'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditError(null);
+                        setEditingIncomePlan({
+                          plan: p,
+                          title: p.title,
+                          amount: String(p.planned_amount),
+                          isRecurring: p.is_recurring,
+                          day: String(p.recurring_day ?? 28),
+                        });
+                      }}
+                      aria-label={`Edit pemasukan ${p.title}`}
+                      className="rounded-full p-1.5 text-[#6C625F] hover:bg-[#FAF6F0]"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+                {(p.overrides?.length ?? 0) > 0 && (
+                  <div className="mt-2 space-y-1 border-t border-[#F2EAE2] pt-2">
+                    {p.overrides?.map((ov) => (
+                      <div
+                        key={ov.effective_from}
+                        className="flex items-center justify-between rounded-lg bg-[#FAF6F0] px-2.5 py-1 text-[11px]"
+                      >
+                        <span className="text-[#6C625F]">
+                          Intervensi mulai <strong>{ov.effective_from}</strong>
+                          {ov.note ? ` · ${ov.note}` : ''}
+                        </span>
+                        <span className="font-mono font-bold text-[#1E6B43]">
+                          {formatIdr(ov.amount, hideAmounts)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {p.is_recurring && (
                   <button
                     type="button"
                     onClick={() => {
                       setEditError(null);
-                      setEditingIncomePlan({
-                        plan: p,
-                        title: p.title,
-                        amount: String(p.planned_amount),
-                        isRecurring: p.is_recurring,
-                        day: String(p.recurring_day ?? 28),
-                      });
+                      setInterventionTarget(p);
+                      setIntAmount(String(p.planned_amount));
+                      setIntNote('');
                     }}
-                    aria-label={`Edit pemasukan ${p.title}`}
-                    className="rounded-full p-1.5 text-[#6C625F] hover:bg-[#FAF6F0]"
+                    className="mt-2 inline-flex items-center gap-1 rounded-full border border-[#DDF3E4] bg-[#FAF6F0] px-2.5 py-1 text-[11px] font-semibold text-[#1E6B43]"
                   >
-                    <Pencil className="h-3.5 w-3.5" />
+                    <Plus className="h-3 w-3" /> Intervensi Nominal Bulan Depan
                   </button>
-                </div>
+                )}
               </div>
             ))
           )}
@@ -935,6 +973,89 @@ export function CatatuRencanaTab({
               className="w-full rounded-full bg-[#1E6B43] py-2.5 text-[13px] font-semibold text-white"
             >
               {savingEdit ? 'Menyimpan...' : 'Simpan Pemasukan'}
+            </button>
+          </form>
+        </div>
+      )}
+      {/* Modal Intervensi Nominal Bulan Depan (Kenaikan Gaji / Perubahan Rutin) */}
+      {interventionTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center"
+          onClick={() => setInterventionTarget(null)}
+        >
+          <form
+            onSubmit={async (e: FormEvent) => {
+              e.preventDefault();
+              setSavingEdit(true);
+              setEditError(null);
+              try {
+                const res = await moneyApi.addIncomeIntervention(interventionTarget.id, {
+                  effective_from: intPeriod.trim(),
+                  amount: Math.max(0, Math.round(Number(intAmount || 0))),
+                  note: intNote.trim() || null,
+                });
+                if (res.error) {
+                  setEditError(res.error);
+                  return;
+                }
+                setInterventionTarget(null);
+                await onChanged();
+              } finally {
+                setSavingEdit(false);
+              }
+            }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md space-y-3 rounded-[24px] border border-[#E8DFD5] bg-[#FAF6F0] p-5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-[15px] font-bold text-[#2B1E20]">Intervensi Nominal Pemasukan</h3>
+                <p className="text-[11.5px] text-[#6C625F]">{interventionTarget.title}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInterventionTarget(null)}
+                className="rounded-full p-1 text-[#6C625F]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold text-[#6C625F]">
+                Mulai Berlaku Siklus (YYYY-MM)
+              </label>
+              <input
+                type="month"
+                value={intPeriod}
+                onChange={(e) => setIntPeriod(e.target.value)}
+                required
+                className="mt-1 w-full rounded-xl border border-[#E2D6C8] bg-white px-3 py-2 font-mono text-[13px]"
+              />
+            </div>
+            <input
+              type="number"
+              value={intAmount}
+              onChange={(e) => setIntAmount(e.target.value)}
+              required
+              placeholder="Nominal baru per bulan (Rp)"
+              className="w-full rounded-xl border border-[#E2D6C8] bg-white px-3 py-2 font-mono text-[13px]"
+            />
+            <input
+              type="text"
+              value={intNote}
+              onChange={(e) => setIntNote(e.target.value)}
+              placeholder="Catatan (mis. Kenaikan Gaji Januari 2027)"
+              className="w-full rounded-xl border border-[#E2D6C8] bg-white px-3 py-2 text-[13px]"
+            />
+            {editError && (
+              <p className="rounded-xl bg-red-50 px-3 py-2 text-[12px] text-red-700">{editError}</p>
+            )}
+            <button
+              type="submit"
+              disabled={savingEdit}
+              className="w-full rounded-full bg-[#1E6B43] py-2.5 text-[13px] font-semibold text-white"
+            >
+              {savingEdit ? 'Menyimpan...' : 'Simpan Intervensi Proyeksi'}
             </button>
           </form>
         </div>

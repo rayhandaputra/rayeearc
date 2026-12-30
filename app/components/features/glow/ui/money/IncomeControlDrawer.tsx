@@ -29,6 +29,7 @@ export interface IncomePlanItem {
   target_wallet_name: string | null;
   is_recurring: boolean;
   recurring_day: number;
+  overrides?: Array<{ effective_from: string; amount: number; note?: string | null }>;
   status: 'PROJECTED' | 'PARTIAL' | 'RECEIVED' | 'CANCELLED';
   linked_journal_id: string | null;
 }

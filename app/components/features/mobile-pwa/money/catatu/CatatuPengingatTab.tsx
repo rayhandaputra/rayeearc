@@ -103,6 +103,7 @@ export function CatatuPengingatTab({
   const [debtAmount, setDebtAmount] = useState('');
   const [debtDueDate, setDebtDueDate] = useState(() => toIsoDate(new Date()));
   const [debtCoaId, setDebtCoaId] = useState('');
+  const [debtIsRecurring, setDebtIsRecurring] = useState(true);
   const [savingDebt, setSavingDebt] = useState(false);
   const [debtError, setDebtError] = useState<string | null>(null);
 
@@ -245,6 +246,7 @@ export function CatatuPengingatTab({
     setDebtAmount('');
     setDebtDueDate(toIsoDate(new Date()));
     setDebtCoaId(expenseCoas[0]?.id ?? '');
+    setDebtIsRecurring(kind === 'RECURRING_BILL');
     setDebtError(null);
     setDebtModalOpen(true);
   };
@@ -256,6 +258,7 @@ export function CatatuPengingatTab({
     setDebtAmount(String(b.original_amount ?? b.amount));
     setDebtDueDate(b.due_date);
     setDebtCoaId(b.coa_id ?? expenseCoas[0]?.id ?? '');
+    setDebtIsRecurring(b.is_recurring ?? b.bill_type === 'REGULAR');
     setDebtError(null);
     setDebtModalOpen(true);
   };
@@ -273,6 +276,7 @@ export function CatatuPengingatTab({
             amount: amt,
             due_date: debtDueDate,
             coa_id: debtCoaId || undefined,
+            is_recurring: billKind === 'RECURRING_BILL' ? debtIsRecurring : undefined,
           })
         : await moneyApi.createBill({
             title: debtTitle.trim(),
@@ -280,6 +284,7 @@ export function CatatuPengingatTab({
             due_date: debtDueDate,
             coa_id: debtCoaId || expenseCoas[0]?.id || 'coa_14',
             kind: billKind,
+            is_recurring: billKind === 'RECURRING_BILL' ? debtIsRecurring : undefined,
           });
       if (res.error) {
         setDebtError(res.error);
@@ -669,6 +674,10 @@ export function CatatuPengingatTab({
                         <p className="text-[14.5px] font-bold text-[#2B1E20]">{b.title}</p>
                         <p className="text-[11.5px] text-[#6C625F]">
                           {b.holder_label} · {b.period_key}
+                          {(b.coa_name || expenseCoas.find((c) => c.id === b.coa_id)?.name) && (
+                            <> · Pos: {b.coa_name || expenseCoas.find((c) => c.id === b.coa_id)?.name}</>
+                          )}
+                          {b.is_recurring ? ' · Rutin' : ''}
                         </p>
                       </div>
                     </div>
@@ -728,6 +737,10 @@ export function CatatuPengingatTab({
                         <p className="truncate text-[14px] font-bold text-[#2B1E20]">{b.title}</p>
                         <p className="text-[11.5px] text-[#6C625F]">
                           {b.due_date} · {b.holder_label}
+                          {(b.coa_name || expenseCoas.find((c) => c.id === b.coa_id)?.name) && (
+                            <> · {b.coa_name || expenseCoas.find((c) => c.id === b.coa_id)?.name}</>
+                          )}
+                          {b.is_recurring ? ' · Rutin' : ''}
                         </p>
                       </div>
                     </div>
@@ -775,7 +788,12 @@ export function CatatuPengingatTab({
                     </div>
                     <div>
                       <p className="text-[14px] font-bold text-[#2B1E20]">{b.title}</p>
-                      <p className="text-[11.5px] text-[#6C625F]">Lunas · {b.due_date}</p>
+                      <p className="text-[11.5px] text-[#6C625F]">
+                        Lunas · {b.due_date}
+                        {(b.coa_name || expenseCoas.find((c) => c.id === b.coa_id)?.name) && (
+                          <> · {b.coa_name || expenseCoas.find((c) => c.id === b.coa_id)?.name}</>
+                        )}
+                      </p>
                     </div>
                   </div>
                   <div className="text-right">
@@ -933,6 +951,17 @@ export function CatatuPengingatTab({
                 </option>
               ))}
             </select>
+            {billKind === 'RECURRING_BILL' && (
+              <label className="flex items-center gap-2 rounded-xl border border-[#E2D6C8] bg-white px-3 py-2 text-[12.5px] font-medium text-[#2B1E20]">
+                <input
+                  type="checkbox"
+                  checked={debtIsRecurring}
+                  onChange={(e) => setDebtIsRecurring(e.target.checked)}
+                  className="accent-[#A63D17]"
+                />
+                Berulang tiap siklus bulan depan
+              </label>
+            )}
             {debtError && (
               <p className="rounded-xl bg-red-50 px-3 py-2 text-[12px] text-red-700">{debtError}</p>
             )}
