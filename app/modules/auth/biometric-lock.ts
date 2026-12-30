@@ -78,7 +78,7 @@ export async function enableBiometricLock(userLabel: string): Promise<{ ok: bool
     const cred = (await navigator.credentials.create({
       publicKey: {
         challenge,
-        rp: { name: 'Catatu · RayeeArc' },
+        rp: { name: 'Nurafin · RayeeArc' },
         user: {
           id: userId,
           name: userLabel || 'rayeearc-user',

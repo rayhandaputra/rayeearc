@@ -78,7 +78,7 @@ export default function GlowLoginPage() {
           <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#E2D6C8] bg-white text-[#A63D17]">
             <BookOpenText className="h-4 w-4" />
           </div>
-          <span className="text-[16px] font-bold tracking-tight">Catatu</span>
+          <span className="text-[16px] font-bold tracking-tight">Nurafin</span>
         </div>
       </div>
 
@@ -165,7 +165,7 @@ export default function GlowLoginPage() {
             disabled={loading}
             className="w-full rounded-full bg-[#A63D17] py-3 text-[14px] font-semibold text-white shadow-sm disabled:opacity-55"
           >
-            {loading ? 'Masuk...' : 'Masuk ke Catatu'}
+            {loading ? 'Masuk...' : 'Masuk ke Nurafin'}
           </button>
         </form>
 

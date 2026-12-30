@@ -273,7 +273,7 @@ export function PaymentModal({
             </div>
           )}
 
-          {item.kind === 'BILL' && budgetSources.length > 0 && (
+          {budgetSources.length > 0 && (
             <div className="rounded-2xl border border-[#e5ded6] bg-white p-3">
               <label className="flex cursor-pointer items-center gap-2 text-[12px] font-semibold text-[#2b1e20]">
                 <input

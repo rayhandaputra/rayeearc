@@ -64,8 +64,54 @@ export interface ActorClaimsPayload {
   };
 }
 
+export interface ChatHistoryItem {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  draft_id: string | null;
+  journal_id: string | null;
+  period_key: string;
+  chat_date: string;
+  created_on: string;
+}
+
+export interface ShoppingItemEntry {
+  id: string;
+  name: string;
+  qty?: string;
+  estimated_amount?: number;
+  done: boolean;
+}
+
+export interface ShoppingBudgetMapping {
+  coa_id: string;
+  coa_name: string;
+  custom_amount: number;
+}
+
+export interface WeeklyShoppingPlan {
+  id: string;
+  period_key: string;
+  week_label: string;
+  title: string;
+  items: ShoppingItemEntry[];
+  budget_mappings: ShoppingBudgetMapping[];
+  total_mapped_budget: number;
+  created_on: string;
+}
+
+export interface CustomReminderItem {
+  id: string;
+  title: string;
+  remind_at: string;
+  enable_alarm: boolean;
+  enable_push: boolean;
+  is_done: boolean;
+  created_on: string;
+}
+
 async function apiReq<T>(
-  method: 'GET' | 'POST' | 'PATCH',
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   path: string,
   body?: Record<string, unknown>,
 ): Promise<{ data: T | null; error: string | null }> {
@@ -89,6 +135,20 @@ async function apiReq<T>(
 }
 
 export const catatuApi = {
+  getScopedFamilyHealth: (params: {
+    year?: number;
+    month?: number;
+    userId?: string | null;
+    includeFamily: boolean;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params.year) qs.set('year', String(params.year));
+    if (params.month) qs.set('month', String(params.month));
+    qs.set('mode', 'person');
+    if (params.userId) qs.set('user_id', params.userId);
+    if (params.includeFamily) qs.set('include_family', 'true');
+    return apiReq<unknown>('GET', `/api/tv/family-health?${qs.toString()}`);
+  },
   getAllocationPlan: (year?: number, month?: number) => {
     const qs = new URLSearchParams();
     if (year) qs.set('year', String(year));
@@ -109,18 +169,6 @@ export const catatuApi = {
       'GET',
       `/api/money/actor-claims${periodKey ? `?period_key=${encodeURIComponent(periodKey)}` : ''}`,
     ),
-  createActorClaim: (body: {
-    period_key?: string;
-    debtor_user_id?: string | null;
-    debtor_label: string;
-    creditor_scope: string;
-    creditor_label: string;
-    target_budget_coa_id?: string | null;
-    title: string;
-    amount: number;
-    status?: 'DRAFT' | 'NOTIFIED' | 'SETTLED';
-    note?: string;
-  }) => apiReq<{ id: string }>('POST', '/api/money/actor-claims', body),
   updateActorClaim: (id: string, body: { status: 'DRAFT' | 'NOTIFIED' | 'SETTLED'; note?: string }) =>
     apiReq<{ id: string; status: string }>('PATCH', `/api/money/actor-claims/${encodeURIComponent(id)}`, body),
   netOffClaims: (claimIds: string[], note?: string) =>
@@ -128,4 +176,55 @@ export const catatuApi = {
       claim_ids: claimIds,
       note,
     }),
+  changePassword: (old_password: string, new_password: string) =>
+    apiReq<{ changed: boolean }>('POST', '/api/auth/change-password', { old_password, new_password }),
+  getChatHistory: () => apiReq<ChatHistoryItem[]>('GET', '/api/money/agent/history'),
+  updateTransaction: (
+    journalId: string,
+    body: { target_coa_id?: string; amount?: number; description?: string; journal_date?: string },
+  ) => apiReq<{ id: string; updated: boolean }>('PATCH', `/api/transactions/${encodeURIComponent(journalId)}`, body),
+  createWallet: (body: { name: string; holder_user_id?: string | null; initial_deposit?: number }) =>
+    apiReq<{ id: string; name: string }>('POST', '/api/wallets', body),
+  updateWallet: (coaId: string, body: { name?: string; holder_user_id?: string | null }) =>
+    apiReq<{ id: string; updated: boolean }>('PATCH', `/api/wallets/${encodeURIComponent(coaId)}`, body),
+  depositWallet: (coaId: string, body: { amount: number; note?: string }) =>
+    apiReq<{ journal_id: string }>('POST', `/api/wallets/${encodeURIComponent(coaId)}/deposit`, body),
+  transferWallets: (body: { from_coa_id: string; to_coa_id: string; amount: number; note?: string }) =>
+    apiReq<{ journal_id: string }>('POST', '/api/wallets/transfer', body),
+  listShoppingPlans: (periodKey?: string) =>
+    apiReq<WeeklyShoppingPlan[]>(
+      'GET',
+      `/api/money/shopping-plans${periodKey ? `?period_key=${encodeURIComponent(periodKey)}` : ''}`,
+    ),
+  createShoppingPlan: (body: {
+    period_key?: string;
+    week_label: string;
+    title: string;
+    items?: ShoppingItemEntry[];
+    budget_mappings?: ShoppingBudgetMapping[];
+  }) => apiReq<{ id: string }>('POST', '/api/money/shopping-plans', body),
+  updateShoppingPlan: (
+    id: string,
+    body: {
+      title?: string;
+      week_label?: string;
+      items?: ShoppingItemEntry[];
+      budget_mappings?: ShoppingBudgetMapping[];
+    },
+  ) => apiReq<{ id: string }>('PATCH', `/api/money/shopping-plans/${encodeURIComponent(id)}`, body),
+  deleteShoppingPlan: (id: string) =>
+    apiReq<{ id: string }>('DELETE', `/api/money/shopping-plans/${encodeURIComponent(id)}`),
+  listReminders: () => apiReq<CustomReminderItem[]>('GET', '/api/money/reminders'),
+  createReminder: (body: {
+    title: string;
+    remind_at: string;
+    enable_alarm?: boolean;
+    enable_push?: boolean;
+  }) => apiReq<{ id: string }>('POST', '/api/money/reminders', body),
+  updateReminder: (
+    id: string,
+    body: { is_done?: boolean; title?: string; remind_at?: string; enable_alarm?: boolean },
+  ) => apiReq<{ id: string }>('PATCH', `/api/money/reminders/${encodeURIComponent(id)}`, body),
+  deleteReminder: (id: string) =>
+    apiReq<{ id: string }>('DELETE', `/api/money/reminders/${encodeURIComponent(id)}`),
 };

@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import {
   BarChart3,
   Bell,
   BookOpenText,
+  ChevronLeft,
   ChevronRight,
   Eye,
   EyeOff,
   Lock,
   LogOut,
+  NotebookPen,
   RefreshCw,
   Settings,
   Wallet,
@@ -17,6 +19,7 @@ import {
 import type { ActiveBillOrInstallment, MoneyDashboardPayload } from '~/components/features/glow/types';
 import { GLOW_TODAY, toGlowDateKey } from '~/components/features/glow/ui/glow-context';
 import { CategoriesDrawer } from '~/components/features/glow/ui/money/CategoriesDrawer';
+import { FeatureNotesDrawer } from '~/components/features/glow/ui/money/FeatureNotesDrawer';
 import { MoneyDetailsDrawer } from '~/components/features/glow/ui/money/MoneyDetailsDrawer';
 import { PaymentModal } from '~/components/features/glow/ui/money/PaymentModal';
 import { QuickRecordModal } from '~/components/features/glow/ui/money/QuickRecordModal';
@@ -45,12 +48,23 @@ import { CatatuRencanaTab } from './CatatuRencanaTab';
 
 type CatatuTab = 'catat' | 'pengingat' | 'rencana' | 'laporan';
 
-const TAB_LABELS: Record<CatatuTab, string> = {
-  catat: 'Catat',
-  pengingat: 'Pengingat',
-  rencana: 'Rencana',
-  laporan: 'Laporan',
-};
+const MONTH_FULL_ID = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+];
+const MONTH_SHORT_ID = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+];
+
+function stripYearFromCycle(cycleLabel?: string, month?: number): string {
+  if (!cycleLabel) {
+    const m1 = MONTH_SHORT_ID[((month ?? 12) - 1 + 12) % 12];
+    const m2 = MONTH_SHORT_ID[(month ?? 12) % 12];
+    return `28 ${m1} - 27 ${m2}`;
+  }
+  return cycleLabel.replace(/\s*\d{4}/g, '').trim();
+}
 
 function toActionBill(item: TvBillItem): ActiveBillOrInstallment {
   return {
@@ -76,16 +90,28 @@ export function CatatuShell() {
   const navigate = useNavigate();
   const [isHusband, setIsHusband] = useState(true);
   const [sessionUser, setSessionUser] = useState<{
+    id: string;
     name: string;
     member_label: string;
     email: string;
     family_code: string;
   }>({
+    id: 'usr_husband',
     name: 'Rayhan',
     member_label: 'Suami',
     email: 'rayhandaputra10@gmail.com',
     family_code: 'FAM_RAYHAN',
   });
+
+  // Periode aktif (default Desember 2026) & opsi Include Data Keluarga
+  const [periodOffset, setPeriodOffset] = useState(0);
+  const baseYear = 2026;
+  const baseMonth = 12;
+  const totalMonths = baseYear * 12 + (baseMonth - 1) + periodOffset;
+  const targetYear = Math.floor(totalMonths / 12);
+  const targetMonth = (totalMonths % 12) + 1;
+
+  const [includeFamily, setIncludeFamily] = useState(false);
   const [activeTab, setActiveTab] = useState<CatatuTab>('laporan');
   const [health, setHealth] = useState<TvFamilyHealthPayload | null>(null);
   const [dashboard, setDashboard] = useState<MoneyDashboardPayload | null>(null);
@@ -98,49 +124,49 @@ export function CatatuShell() {
   const [quickRecordOpen, setQuickRecordOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [featureNotesOpen, setFeatureNotesOpen] = useState(false);
   const [settingsSheetOpen, setSettingsSheetOpen] = useState(false);
   const [showOtherPages, setShowOtherPages] = useState(false);
   const [bioEnabled, setBioEnabled] = useState(() => isBiometricLockEnabled());
   const [bioMsg, setBioMsg] = useState<string | null>(null);
   const [pinDraft, setPinDraft] = useState(() => getSavedPin());
 
-  useEffect(() => {
-    setActiveTab(isHusband ? 'laporan' : 'catat');
-  }, [isHusband]);
+  // Ganti Password
+  const [oldPass, setOldPass] = useState('');
+  const [newPass, setNewPass] = useState('');
+  const [passMsg, setPassMsg] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [meRes, hRes, dRes, pRes, cRes] = await Promise.all([
-        fetch('/api/auth/me')
-          .then((r) => r.json().catch(() => null))
-          .catch(() => null) as Promise<{
-          data?: {
-            user?: {
-              name?: string;
-              member_label?: string;
-              email?: string | null;
-              family_code?: string;
-            };
-          };
+      const meJson = (await fetch('/api/auth/me')
+        .then((r) => r.json().catch(() => null))
+        .catch(() => null)) as {
+        data?: {
           user?: {
+            id?: string;
             name?: string;
             member_label?: string;
             email?: string | null;
             family_code?: string;
           };
-        } | null>,
-        moneyApi.getFamilyHealth(undefined, undefined, 'family'),
-        moneyApi.getDashboard(2026, 12, 'month', 'family'),
-        catatuApi.getAllocationPlan(),
-        catatuApi.listActorClaims(),
-      ]);
-      const u = meRes?.data?.user ?? meRes?.user;
+        };
+        user?: {
+          id?: string;
+          name?: string;
+          member_label?: string;
+          email?: string | null;
+          family_code?: string;
+        };
+      } | null;
+
+      const u = meJson?.data?.user ?? meJson?.user;
+      const activeUserId = u?.id ?? sessionUser.id;
       if (u?.member_label) {
         const husband = u.member_label.toLowerCase() !== 'istri';
         setIsHusband(husband);
-        setActiveTab(husband ? 'laporan' : 'catat');
         setSessionUser({
+          id: activeUserId,
           name: u.name || u.member_label,
           member_label: u.member_label,
           email:
@@ -149,6 +175,25 @@ export function CatatuShell() {
           family_code: u.family_code || 'FAM_RAYHAN',
         });
       }
+
+      const [hRes, dRes, pRes, cRes] = await Promise.all([
+        catatuApi.getScopedFamilyHealth({
+          year: targetYear,
+          month: targetMonth,
+          userId: activeUserId,
+          includeFamily,
+        }),
+        moneyApi.getDashboard(
+          targetYear,
+          targetMonth,
+          'month',
+          includeFamily ? 'family' : 'person',
+          activeUserId,
+        ),
+        catatuApi.getAllocationPlan(targetYear, targetMonth),
+        catatuApi.listActorClaims(`${targetYear}-${String(targetMonth).padStart(2, '0')}`),
+      ]);
+
       if (hRes.data) setHealth(hRes.data as TvFamilyHealthPayload);
       if (dRes.data) setDashboard(dRes.data as MoneyDashboardPayload);
       if (pRes.data) setAllocationPlan(pRes.data);
@@ -156,33 +201,32 @@ export function CatatuShell() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [targetYear, targetMonth, includeFamily, sessionUser.id]);
 
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
 
-  const handleExecuteBatchTransfer = async (items: AllocationPlanItem[]) => {
-    if (!allocationPlan) return;
-    await catatuApi.executeBatchTransfer({
+  useEffect(() => {
+    setActiveTab(isHusband ? 'laporan' : 'catat');
+  }, [isHusband]);
+
+  const handleExecuteBatchTransfer = async (items: AllocationPlanItem[]): Promise<string | null> => {
+    if (!allocationPlan) return 'Data alokasi belum tersedia.';
+    const res = await catatuApi.executeBatchTransfer({
       period_key: allocationPlan.period_key,
       from_coa_id: allocationPlan.payroll_coa.id,
       to_coa_id: allocationPlan.wife_target_coa.id,
       recipient_user_id: allocationPlan.wife_user_id,
       items,
     });
+    if (res.error) return res.error;
     await loadAll();
+    return null;
   };
 
   const handleRescueToSuami = async () => {
     if (!allocationPlan || allocationPlan.unallocated_amount <= 0) return;
-    await catatuApi.executeBatchTransfer({
-      period_key: allocationPlan.period_key,
-      from_coa_id: allocationPlan.payroll_coa.id,
-      to_coa_id: allocationPlan.payroll_coa.id,
-      items: [],
-      note: 'Rescue sisa ke wallet Suami',
-    }).catch(() => undefined);
     await loadAll();
   };
 
@@ -201,21 +245,43 @@ export function CatatuShell() {
     await loadAll();
   };
 
+  const handleChangePassword = async (e: FormEvent) => {
+    e.preventDefault();
+    setPassMsg(null);
+    const res = await catatuApi.changePassword(oldPass, newPass);
+    if (res.error) {
+      setPassMsg(res.error);
+    } else {
+      setPassMsg('Password berhasil diubah.');
+      setOldPass('');
+      setNewPass('');
+    }
+  };
+
   const urgentCount =
     (health?.active_bills.filter((b) => b.status !== 'paid' && !b.is_paid).length ?? 0) +
     (claimsData?.summary.active_count ?? 0);
 
-  const totalBudget = health?.summary.total_expense_budget ?? 0;
-  const totalSpent = health?.summary.total_spending ?? 0;
+  const totalBudget =
+    health?.budget_allocations.reduce((s, b) => s + b.budget, 0) ??
+    health?.summary.total_expense_budget ??
+    0;
+  const totalSpent =
+    health?.budget_allocations.reduce((s, b) => s + b.spent, 0) ??
+    health?.summary.total_spending ??
+    0;
   const totalRemaining = Math.max(0, totalBudget - totalSpent);
 
   const assetCoas = (dashboard?.coas ?? []).filter((c) => c.type === 'ASSET');
   const expenseCoas = (dashboard?.coas ?? []).filter((c) => c.type === 'EXPENSE');
   const incomeCoas = (dashboard?.coas ?? []).filter((c) => c.type === 'INCOME');
 
+  const monthLabel = MONTH_FULL_ID[(targetMonth - 1 + 12) % 12] ?? 'Desember';
+  const shortCycle = stripYearFromCycle(health?.period.cycle_label, targetMonth);
+
   return (
     <div className="mx-auto flex min-h-[calc(100vh-80px)] w-full max-w-md flex-col bg-[#FAF6F0] text-[#2B1E20]">
-      {/* Top Bar: Catatu Icon (buka Bottom Sheet Setting) · Tab + Pill Siklus */}
+      {/* Top Bar Bersih: Kiri (Icon + Bulan + Rentang tanpa tahun), Kanan (< Rentang >) */}
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[#EDE4DA] bg-[#FAF6F0]/95 px-3 py-2.5 backdrop-blur">
         <button
           type="button"
@@ -223,26 +289,43 @@ export function CatatuShell() {
             setShowOtherPages(false);
             setSettingsSheetOpen(true);
           }}
-          aria-label="Buka Menu Setting"
-          className="flex items-center gap-2 text-left active:opacity-75"
+          aria-label="Buka Menu Setting Nurafin"
+          className="flex items-center gap-2.5 text-left active:opacity-75"
         >
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#E2D6C8] bg-white text-[#A63D17] shadow-xs">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E2D6C8] bg-white text-[#A63D17] shadow-xs">
             <BookOpenText className="h-4 w-4" />
           </div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-[16px] font-bold tracking-tight text-[#2B1E20]">Catatu</span>
-            <span className="text-[12.5px] font-medium text-[#8B817C]">
-              · {TAB_LABELS[activeTab]}
-            </span>
+          <div>
+            <p className="text-[14.5px] font-bold leading-tight text-[#2B1E20]">{monthLabel}</p>
+            <p className="text-[11px] font-medium text-[#8B817C]">{shortCycle}</p>
           </div>
         </button>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setPeriodOffset((v) => v - 1)}
+            aria-label="Bulan sebelumnya"
+            className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E2D6C8] bg-white text-[#4A413E]"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+          </button>
+          <span className="rounded-full border border-[#E2D6C8] bg-[#F5EFE8] px-2.5 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-wide text-[#4A413E]">
+            {shortCycle}
+          </span>
+          <button
+            type="button"
+            onClick={() => setPeriodOffset((v) => v + 1)}
+            aria-label="Bulan berikutnya"
+            className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E2D6C8] bg-white text-[#4A413E]"
+          >
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
           <button
             type="button"
             onClick={() => setHideAmounts((v) => !v)}
             aria-label="Sembunyikan angka"
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E2D6C8] bg-white text-[#6C625F]"
+            className="ml-0.5 flex h-7 w-7 items-center justify-center rounded-full border border-[#E2D6C8] bg-white text-[#6C625F]"
           >
             {hideAmounts ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
           </button>
@@ -254,22 +337,17 @@ export function CatatuShell() {
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <span className="rounded-full border border-[#E2D6C8] bg-[#F5EFE8] px-2.5 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-wide text-[#4A413E]">
-            {health?.period.cycle_label
-              ? health.period.cycle_label.replace(' - ', ' - ').slice(0, 15)
-              : '28 DES - 27 JAN'}
-          </span>
         </div>
       </header>
 
       {/* Main Content */}
       <main className={activeTab === 'catat' ? 'flex-1' : 'flex-1 px-3 pt-3 pb-20'}>
         {!health && loading ? (
-          <div className="rounded-[20px] border border-[#E8DFD5] bg-white p-8 text-center text-[13px] text-[#6C625F]">
-            Memuat data Catatu...
+          <div className="m-3 rounded-[20px] border border-[#E8DFD5] bg-white p-8 text-center text-[13px] text-[#6C625F]">
+            Memuat data Nurafin...
           </div>
         ) : !health ? (
-          <div className="rounded-[20px] border border-[#E8DFD5] bg-white p-6 text-center text-[13px] text-[#6C625F]">
+          <div className="m-3 rounded-[20px] border border-[#E8DFD5] bg-white p-6 text-center text-[13px] text-[#6C625F]">
             Data keuangan belum tersedia.
           </div>
         ) : activeTab === 'catat' ? (
@@ -279,6 +357,7 @@ export function CatatuShell() {
             hideAmounts={hideAmounts}
             latestBatch={allocationPlan?.executed_batches?.[0] ?? null}
             recentActivities={health.recent_activities}
+            expenseCoas={expenseCoas}
             onGoToRencana={() => setActiveTab('rencana')}
             onGoToPengingat={() => setActiveTab('pengingat')}
             onOpenQuickRecord={() => setQuickRecordOpen(true)}
@@ -288,20 +367,26 @@ export function CatatuShell() {
           <CatatuPengingatTab
             bills={health.active_bills}
             claimsData={claimsData}
+            expenseCoas={expenseCoas}
             hideAmounts={hideAmounts}
             isHusband={isHusband}
+            periodYear={targetYear}
+            periodMonth={targetMonth}
             onPayBill={(b) => setPayingBill(toActionBill(b))}
             onNotifyClaim={handleNotifyClaim}
             onSettleClaim={handleSettleClaim}
             onNetOffClaims={handleNetOffClaims}
+            onChanged={loadAll}
           />
         ) : activeTab === 'rencana' ? (
           <CatatuRencanaTab
             budgets={health.budget_allocations}
+            expenseCoas={expenseCoas}
             totalBudget={totalBudget}
             totalSpent={totalSpent}
             hideAmounts={hideAmounts}
             isHusband={isHusband}
+            periodKey={health.period.period_key}
             allocationPlan={allocationPlan}
             onExecuteBatchTransfer={handleExecuteBatchTransfer}
             onRescueToSuami={handleRescueToSuami}
@@ -310,9 +395,11 @@ export function CatatuShell() {
         ) : (
           <CatatuLaporanTab
             health={health}
+            expenseCoas={expenseCoas}
             hideAmounts={hideAmounts}
             onOpenDetails={() => setDetailsOpen(true)}
             onOpenCategories={() => setCategoriesOpen(true)}
+            onChanged={loadAll}
           />
         )}
       </main>
@@ -352,14 +439,14 @@ export function CatatuShell() {
         })}
       </nav>
 
-      {/* Bottom Sheet Container (ala sim-student): Menu Setting -> Akses Halaman Lainnya */}
+      {/* Bottom Sheet Container (ala sim-student): Menu Setting Nurafin */}
       {settingsSheetOpen && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-[1px]"
           onClick={() => setSettingsSheetOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-t-[28px] border-t border-[#E8DFD5] bg-[#FAF6F0] px-4 pt-3 pb-6 shadow-2xl"
+            className="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-[28px] border-t border-[#E8DFD5] bg-[#FAF6F0] px-4 pt-3 pb-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#D7CCC0]" />
@@ -367,7 +454,7 @@ export function CatatuShell() {
               <div className="flex items-center gap-2">
                 <Settings className="h-4 w-4 text-[#A63D17]" />
                 <span className="text-[14.5px] font-bold text-[#2B1E20]">
-                  {showOtherPages ? 'Akses Halaman Lainnya' : 'Menu Setting'}
+                  {showOtherPages ? 'Akses Halaman Lainnya' : 'Menu Setting · Nurafin'}
                 </span>
               </div>
               <button
@@ -395,46 +482,78 @@ export function CatatuShell() {
                     </div>
                     <p className="truncate text-[11.5px] text-[#6C625F]">{sessionUser.email}</p>
                   </div>
+                </div>
+
+                {/* Opsi Scoping: Include Data Keluarga */}
+                <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-[#E8DFD5] bg-white px-4 py-3">
+                  <div>
+                    <p className="text-[12.5px] font-bold text-[#2B1E20]">Include Data Keluarga</p>
+                    <p className="text-[11px] text-[#6C625F]">
+                      Tampilkan pos bersama keluarga (tanpa pos pribadi member lain)
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={includeFamily}
+                    onChange={(e) => setIncludeFamily(e.target.checked)}
+                    className="h-4 w-4 accent-[#A63D17]"
+                  />
+                </label>
+
+                {/* Shortcut Catat Ide & Halaman Notebook */}
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={async () => {
-                      await moneyApi.logout().catch(() => undefined);
-                      window.location.assign('/glow/login');
+                    onClick={() => {
+                      setSettingsSheetOpen(false);
+                      setFeatureNotesOpen(true);
                     }}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#E2D6C8] bg-[#FAF6F0] px-3 py-1.5 text-[11px] font-semibold text-[#A63D17]"
+                    className="flex items-center gap-2 rounded-2xl border border-[#E8DFD5] bg-white px-3.5 py-3 text-left"
                   >
-                    <LogOut className="h-3 w-3" /> Keluar
+                    <NotebookPen className="h-4 w-4 shrink-0 text-[#A63D17]" />
+                    <div>
+                      <p className="text-[12.5px] font-bold text-[#2B1E20]">Catat Ide</p>
+                      <p className="text-[10.5px] text-[#6C625F]">Checklist fitur</p>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSettingsSheetOpen(false);
+                      navigate('/glow/notebook');
+                    }}
+                    className="flex items-center gap-2 rounded-2xl border border-[#E8DFD5] bg-white px-3.5 py-3 text-left"
+                  >
+                    <BookOpenText className="h-4 w-4 shrink-0 text-[#A63D17]" />
+                    <div>
+                      <p className="text-[12.5px] font-bold text-[#2B1E20]">Notebook</p>
+                      <p className="text-[10.5px] text-[#6C625F]">Catatan pribadi</p>
+                    </div>
                   </button>
                 </div>
 
-                {/* PIN 4-Digit & Biometric */}
+                {/* Ganti PIN 4-Digit & Biometrik */}
                 <div className="space-y-2.5 rounded-2xl border border-[#E8DFD5] bg-white p-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <p className="text-[12.5px] font-semibold text-[#2B1E20]">
-                        PIN 4-Digit Keamanan
-                      </p>
-                      <p className="text-[11px] text-[#6C625F]">
-                        Dipakai saat membuka kembali PWA
-                      </p>
+                      <p className="text-[12.5px] font-semibold text-[#2B1E20]">Ganti PIN 4-Digit</p>
+                      <p className="text-[11px] text-[#6C625F]">PIN buka kunci cepat PWA</p>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        type="password"
-                        maxLength={4}
-                        inputMode="numeric"
-                        value={pinDraft}
-                        onChange={(e) => {
-                          const v = e.target.value.replace(/\D/g, '').slice(0, 4);
-                          setPinDraft(v);
-                          if (v.length === 4) {
-                            setSavedPin(v);
-                            setBioMsg('PIN 4-digit tersimpan.');
-                          }
-                        }}
-                        className="w-16 rounded-xl border border-[#E2D6C8] bg-[#FAF6F0] px-2.5 py-1 text-center font-mono text-[13px] font-bold outline-none"
-                      />
-                    </div>
+                    <input
+                      type="password"
+                      maxLength={4}
+                      inputMode="numeric"
+                      value={pinDraft}
+                      onChange={(e) => {
+                        const v = e.target.value.replace(/\D/g, '').slice(0, 4);
+                        setPinDraft(v);
+                        if (v.length === 4) {
+                          setSavedPin(v);
+                          setBioMsg('PIN 4-digit tersimpan.');
+                        }
+                      }}
+                      className="w-16 rounded-xl border border-[#E2D6C8] bg-[#FAF6F0] px-2.5 py-1 text-center font-mono text-[13px] font-bold outline-none"
+                    />
                   </div>
 
                   <div className="flex items-center justify-between border-t border-[#F2EAE2] pt-2.5">
@@ -469,26 +588,40 @@ export function CatatuShell() {
                   {bioMsg && <p className="text-[11px] text-[#A63D17]">{bioMsg}</p>}
                 </div>
 
-                {/* Shortcut langsung ke Halaman Notebook */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSettingsSheetOpen(false);
-                    navigate('/glow/notebook');
-                  }}
-                  className="flex w-full items-center justify-between rounded-2xl border border-[#E8DFD5] bg-white px-4 py-3 text-left"
+                {/* Ganti Password Akun */}
+                <form
+                  onSubmit={handleChangePassword}
+                  className="space-y-2 rounded-2xl border border-[#E8DFD5] bg-white p-3.5"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <BookOpenText className="h-4 w-4 text-[#A63D17]" />
-                    <div>
-                      <p className="text-[13px] font-bold text-[#2B1E20]">Halaman Notebook</p>
-                      <p className="text-[11px] text-[#6C625F]">Buka catatan &amp; dokumen pribadi</p>
-                    </div>
+                  <p className="text-[12.5px] font-semibold text-[#2B1E20]">Ganti Password Akun</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="password"
+                      value={oldPass}
+                      onChange={(e) => setOldPass(e.target.value)}
+                      required
+                      placeholder="Password lama"
+                      className="rounded-xl border border-[#E2D6C8] bg-[#FAF6F0] px-2.5 py-1.5 text-[12px]"
+                    />
+                    <input
+                      type="password"
+                      value={newPass}
+                      onChange={(e) => setNewPass(e.target.value)}
+                      required
+                      placeholder="Password baru"
+                      className="rounded-xl border border-[#E2D6C8] bg-[#FAF6F0] px-2.5 py-1.5 text-[12px]"
+                    />
                   </div>
-                  <ChevronRight className="h-4 w-4 text-[#A63D17]" />
-                </button>
+                  {passMsg && <p className="text-[11px] text-[#A63D17]">{passMsg}</p>}
+                  <button
+                    type="submit"
+                    className="w-full rounded-full bg-[#2B1E20] py-1.5 text-[11.5px] font-semibold text-white"
+                  >
+                    Simpan Password Baru
+                  </button>
+                </form>
 
-                {/* Button to open Akses Halaman Lainnya */}
+                {/* Akses Halaman Lainnya */}
                 <button
                   type="button"
                   onClick={() => setShowOtherPages(true)}
@@ -577,7 +710,7 @@ export function CatatuShell() {
         assetCoas={assetCoas}
         expenseCoas={expenseCoas}
         incomeCoas={incomeCoas}
-        scopeMode="family"
+        scopeMode={includeFamily ? 'family' : 'person'}
         recordedBy={isHusband ? 'Suami' : 'Istri'}
         onSaved={() => void loadAll()}
       />
@@ -585,8 +718,8 @@ export function CatatuShell() {
         open={detailsOpen}
         onClose={() => setDetailsOpen(false)}
         dashboard={dashboard}
-        scopeMode="family"
-        scopeUserId={null}
+        scopeMode={includeFamily ? 'family' : 'person'}
+        scopeUserId={sessionUser.id}
         familyMembers={dashboard?.family_members ?? []}
         onChangeScope={() => undefined}
         onOpenOpeningBalance={() => undefined}
@@ -598,8 +731,8 @@ export function CatatuShell() {
       <CategoriesDrawer
         open={categoriesOpen}
         onClose={() => setCategoriesOpen(false)}
-        year={health?.period.year ?? 2026}
-        month={health?.period.month ?? 12}
+        year={targetYear}
+        month={targetMonth}
         totalIncome={health?.summary.total_income ?? 0}
         totalLiquidAssets={health?.summary.total_liquid_assets ?? 0}
         expenseBudgetTotal={health?.summary.total_expense_budget ?? 0}
@@ -610,6 +743,10 @@ export function CatatuShell() {
         totalAllDebt={dashboard?.summary.total_all_debt ?? 0}
         familyMembers={dashboard?.family_members ?? []}
         onChanged={() => void loadAll()}
+      />
+      <FeatureNotesDrawer
+        open={featureNotesOpen}
+        onClose={() => setFeatureNotesOpen(false)}
       />
     </div>
   );
