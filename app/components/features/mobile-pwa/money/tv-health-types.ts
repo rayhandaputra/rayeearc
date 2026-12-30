@@ -33,6 +33,7 @@ export interface TvSubBudgetItem {
   name: string;
   color_hex?: string | null;
   spent: number;
+  base_budget?: number;
   budget: number;
   holder_label: string;
 }
@@ -42,6 +43,7 @@ export interface TvBudgetAllocation {
   name: string;
   color_hex?: string | null;
   spent: number;
+  base_budget?: number;
   budget: number;
   holder_label: string;
   is_family_budget?: boolean;

@@ -100,6 +100,9 @@ export function CatatuRencanaTab({
     kind: 'EXPENSE' | 'SAVINGS';
     name: string;
     amount: string;
+    adjustmentAmount: number;
+    adjustmentNote: string;
+    clearAdjustment: boolean;
   } | null>(null);
   const [editingIncomePlan, setEditingIncomePlan] = useState<{
     plan: IncomePlanItem;
@@ -302,6 +305,9 @@ export function CatatuRencanaTab({
                         kind: 'SAVINGS',
                         name: s.name,
                         amount: String(s.monthly_budget ?? 0),
+                        adjustmentAmount: 0,
+                        adjustmentNote: '',
+                        clearAdjustment: false,
                       });
                     }}
                     aria-label={`Edit tabungan ${s.name}`}
@@ -771,7 +777,10 @@ export function CatatuRencanaTab({
                           id: b.id,
                           kind: 'EXPENSE',
                           name: b.name,
-                          amount: String(b.budget),
+                          amount: String(b.base_budget ?? b.budget),
+                          adjustmentAmount: b.adjustment_amount ?? 0,
+                          adjustmentNote: b.adjustment_note ?? '',
+                          clearAdjustment: false,
                         });
                       }}
                       aria-label={`Edit anggaran ${b.name}`}
@@ -809,6 +818,9 @@ export function CatatuRencanaTab({
                 const res = await moneyApi.updateCategory(editingCategory.id, {
                   name: editingCategory.name.trim(),
                   monthly_budget: Math.max(0, Math.round(cleanAmt)),
+                  ...(editingCategory.clearAdjustment && periodKey
+                    ? { clear_period_key: periodKey }
+                    : {}),
                 });
                 if (res.error) {
                   setEditError(res.error);
@@ -847,17 +859,60 @@ export function CatatuRencanaTab({
               placeholder="Nama pos"
               className="w-full rounded-xl border border-[#E2D6C8] bg-white px-3 py-2 text-[13px]"
             />
-            <input
-              type="text"
-              inputMode="numeric"
-              value={editingCategory.amount}
-              onChange={(e) =>
-                setEditingCategory((prev) => (prev ? { ...prev, amount: e.target.value } : null))
-              }
-              required
-              placeholder="Nominal target bulanan (Rp)"
-              className="w-full rounded-xl border border-[#E2D6C8] bg-white px-3 py-2 font-mono text-[13px]"
-            />
+            <div>
+              <label className="text-[11px] font-semibold text-[#6C625F]">
+                Anggaran Dasar per Bulan (Rp)
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={editingCategory.amount}
+                onChange={(e) =>
+                  setEditingCategory((prev) => (prev ? { ...prev, amount: e.target.value } : null))
+                }
+                required
+                placeholder="Nominal target bulanan (Rp)"
+                className="mt-1 w-full rounded-xl border border-[#E2D6C8] bg-white px-3 py-2 font-mono text-[13px]"
+              />
+            </div>
+            {editingCategory.adjustmentAmount !== 0 && (
+              <div className="space-y-1.5 rounded-xl border border-[#E8DFD5] bg-white p-3 text-[11.5px]">
+                <p className="text-[#6C625F]">
+                  Penyesuaian siklus ini:{' '}
+                  <strong className="font-mono text-[#A63D17]">
+                    {editingCategory.adjustmentAmount > 0 ? '+' : ''}
+                    {formatIdr(editingCategory.adjustmentAmount, hideAmounts)}
+                  </strong>
+                  {editingCategory.adjustmentNote ? ` (${editingCategory.adjustmentNote})` : ''}
+                </p>
+                <p className="text-[#2B1E20]">
+                  Hasil Efektif:{' '}
+                  <strong className="font-mono">
+                    {formatIdr(
+                      Math.max(
+                        0,
+                        Number(String(editingCategory.amount).replace(/[^\d]/g, '') || '0') +
+                          (editingCategory.clearAdjustment ? 0 : editingCategory.adjustmentAmount),
+                      ),
+                      hideAmounts,
+                    )}
+                  </strong>
+                </p>
+                <label className="flex items-center gap-2 pt-1 font-medium text-[#2B1E20]">
+                  <input
+                    type="checkbox"
+                    checked={editingCategory.clearAdjustment}
+                    onChange={(e) =>
+                      setEditingCategory((prev) =>
+                        prev ? { ...prev, clearAdjustment: e.target.checked } : null,
+                      )
+                    }
+                    className="accent-[#A63D17]"
+                  />
+                  Hapus penyesuaian siklus ini (kembalikan ke nominal dasar)
+                </label>
+              </div>
+            )}
             {editError && (
               <p className="rounded-xl bg-red-50 px-3 py-2 text-[12px] text-red-700">{editError}</p>
             )}

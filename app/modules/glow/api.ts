@@ -399,6 +399,7 @@ export const moneyApi = {
       is_active?: boolean;
       fund_holder_user_id?: string | null;
       is_family_budget?: boolean;
+      clear_period_key?: string;
     },
   ) => rootApiRequest('PATCH', `/categories/${id}`, patch),
   deleteCategory: (id: string) => rootApiRequest('DELETE', `/categories/${id}`),
