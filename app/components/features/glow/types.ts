@@ -110,9 +110,18 @@ export interface WorkoutEntry {
   done: boolean;
 }
 
+export interface NotebookGroup {
+  id: string;
+  section: string;
+  parent_id: string | null;
+  name: string;
+  sort_order: number;
+}
+
 export interface NotebookPage {
   id: string;
   category: string;
+  group_id?: string | null;
   title: string;
   content: string;
   updatedAt: string;
@@ -521,6 +530,7 @@ export interface GlowInitialPayload {
   fitnessWorkouts: WorkoutEntry[];
   fitnessGoal: number;
   notebookPages: NotebookPage[];
+  notebookGroups?: NotebookGroup[];
   moneyExpenses: MoneyExpense[];
   moneyBills: MoneyBill[];
   moneyIncomes: MoneyIncome[];

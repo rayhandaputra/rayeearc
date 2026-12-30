@@ -53,11 +53,26 @@ interface GlowContextValue {
   addWorkout: (dateKey: string, activity: string, time: string, lengthMin: number) => void;
   toggleWorkout: (id: string) => void;
   setWorkoutNote: (id: string, note: string) => void;
-  addNotebookPage: (category?: string) => void;
+  addNotebookPage: (category?: string, groupId?: string | null) => void;
   saveNotebookPage: (
     id: string,
-    patch: { category?: string; title?: string; content?: string; updatedAt?: string },
+    patch: {
+      category?: string;
+      group_id?: string | null;
+      title?: string;
+      content?: string;
+      updatedAt?: string;
+    },
   ) => void;
+  deleteNotebookPage: (id: string) => void;
+  deleteNotebookSection: (sectionName: string) => void;
+  addNotebookGroup: (section: string, name: string, parentId?: string | null) => void;
+  updateNotebookGroup: (
+    id: string,
+    patch: { section?: string; parent_id?: string | null; name?: string; sort_order?: number },
+  ) => void;
+  deleteNotebookGroup: (id: string, mode?: 'promote' | 'cascade') => void;
+  reorderNotebookGroup: (groupId: string, direction: 'up' | 'down') => void;
   reorderNotebookPage: (pageId: string, direction: 'up' | 'down') => void;
   addMoneyExpense: (
     amount: number,
@@ -569,7 +584,7 @@ export function GlowProvider({
       }));
       void glowApi.fitness.updateWorkout(id, { note: note || null });
     },
-    addNotebookPage: (category = 'General') => {
+    addNotebookPage: (category = 'General', groupId: string | null = null) => {
       const tempId = `np-${Date.now()}`;
       const normalized = category.trim() || 'General';
       setState((prev) => ({
@@ -579,6 +594,7 @@ export function GlowProvider({
           {
             id: tempId,
             category: normalized,
+            group_id: groupId,
             title: 'Untitled',
             content: '',
             updatedAt: GLOW_TODAY.toLocaleDateString(glowIntlLocale(state.locale), {
@@ -588,13 +604,17 @@ export function GlowProvider({
           },
         ],
       }));
-      void glowApi.notebook.createPage({ category: normalized, title: 'Untitled', content: '' }).then((created) => {
-        if (!created?.id) return;
-        setState((prev) => ({
-          ...prev,
-          notebookPages: prev.notebookPages.map((p) => (p.id === tempId ? { ...p, id: created.id } : p)),
-        }));
-      });
+      void glowApi.notebook
+        .createPage({ category: normalized, group_id: groupId, title: 'Untitled', content: '' })
+        .then((created) => {
+          if (!created?.id) return;
+          setState((prev) => ({
+            ...prev,
+            notebookPages: prev.notebookPages.map((p) =>
+              p.id === tempId ? { ...p, id: created.id } : p,
+            ),
+          }));
+        });
     },
     saveNotebookPage: (id, patch) => {
       setState((prev) => ({
@@ -604,6 +624,134 @@ export function GlowProvider({
         ),
       }));
       void glowApi.notebook.updatePage(id, patch);
+    },
+    deleteNotebookPage: (id) => {
+      setState((prev) => ({
+        ...prev,
+        notebookPages: prev.notebookPages.filter((p) => p.id !== id),
+      }));
+      void glowApi.notebook.deletePage(id);
+    },
+    deleteNotebookSection: (sectionName) => {
+      const lower = sectionName.trim().toLowerCase();
+      setState((prev) => ({
+        ...prev,
+        notebookPages: prev.notebookPages.filter(
+          (p) => (p.category?.trim() || 'General').toLowerCase() !== lower,
+        ),
+        notebookGroups: (prev.notebookGroups ?? []).filter(
+          (g) => g.section.trim().toLowerCase() !== lower,
+        ),
+      }));
+      void glowApi.notebook.deleteSection(sectionName);
+    },
+    addNotebookGroup: (section, name, parentId = null) => {
+      const tempId = `ng-${Date.now()}`;
+      const cleanSec = section.trim() || 'General';
+      const cleanName = name.trim() || 'Grup Baru';
+      setState((prev) => ({
+        ...prev,
+        notebookGroups: [
+          ...(prev.notebookGroups ?? []),
+          {
+            id: tempId,
+            section: cleanSec,
+            parent_id: parentId,
+            name: cleanName,
+            sort_order: (prev.notebookGroups ?? []).length,
+          },
+        ],
+      }));
+      void glowApi.notebook
+        .createGroup({ section: cleanSec, parent_id: parentId, name: cleanName })
+        .then((created) => {
+          if (!created?.id) return;
+          setState((prev) => ({
+            ...prev,
+            notebookGroups: (prev.notebookGroups ?? []).map((g) =>
+              g.id === tempId ? created : g,
+            ),
+            notebookPages: prev.notebookPages.map((p) =>
+              p.group_id === tempId ? { ...p, group_id: created.id } : p,
+            ),
+          }));
+        });
+    },
+    updateNotebookGroup: (id, patch) => {
+      setState((prev) => {
+        const groups = prev.notebookGroups ?? [];
+        const current = groups.find((g) => g.id === id);
+        if (!current) return prev;
+        const resolvedSection =
+          patch.parent_id !== undefined && patch.parent_id !== null
+            ? (groups.find((g) => g.id === patch.parent_id)?.section ?? current.section)
+            : (patch.section ?? current.section);
+        return {
+          ...prev,
+          notebookGroups: groups.map((g) =>
+            g.id === id
+              ? { ...g, ...patch, section: resolvedSection }
+              : g.parent_id === id && resolvedSection !== current.section
+                ? { ...g, section: resolvedSection }
+                : g,
+          ),
+          notebookPages:
+            resolvedSection !== current.section
+              ? prev.notebookPages.map((p) =>
+                  p.group_id === id ? { ...p, category: resolvedSection } : p,
+                )
+              : prev.notebookPages,
+        };
+      });
+      void glowApi.notebook.updateGroup(id, patch);
+    },
+    deleteNotebookGroup: (id, mode = 'promote') => {
+      setState((prev) => {
+        const groups = prev.notebookGroups ?? [];
+        const target = groups.find((g) => g.id === id);
+        if (!target) return prev;
+        const childIds = new Set(groups.filter((g) => g.parent_id === id).map((g) => g.id));
+        if (mode === 'cascade') {
+          return {
+            ...prev,
+            notebookGroups: groups.filter((g) => g.id !== id && !childIds.has(g.id)),
+            notebookPages: prev.notebookPages.filter(
+              (p) => p.group_id !== id && (!p.group_id || !childIds.has(p.group_id)),
+            ),
+          };
+        }
+        return {
+          ...prev,
+          notebookGroups: groups
+            .filter((g) => g.id !== id)
+            .map((g) => (g.parent_id === id ? { ...g, parent_id: target.parent_id } : g)),
+          notebookPages: prev.notebookPages.map((p) =>
+            p.group_id === id ? { ...p, group_id: target.parent_id } : p,
+          ),
+        };
+      });
+      void glowApi.notebook.deleteGroup(id, mode);
+    },
+    reorderNotebookGroup: (groupId, direction) => {
+      setState((prev) => {
+        const groups = [...(prev.notebookGroups ?? [])];
+        const target = groups.find((g) => g.id === groupId);
+        if (!target) return prev;
+        const siblings = groups.filter(
+          (g) =>
+            g.section.toLowerCase() === target.section.toLowerCase() &&
+            g.parent_id === target.parent_id,
+        );
+        const pos = siblings.findIndex((g) => g.id === groupId);
+        const swapPos = direction === 'up' ? pos - 1 : pos + 1;
+        if (pos === -1 || swapPos < 0 || swapPos >= siblings.length) return prev;
+        const idxA = groups.findIndex((g) => g.id === siblings[pos].id);
+        const idxB = groups.findIndex((g) => g.id === siblings[swapPos].id);
+        [groups[idxA], groups[idxB]] = [groups[idxB], groups[idxA]];
+        const normalized = groups.map((g, idx) => ({ ...g, sort_order: idx }));
+        void glowApi.notebook.reorderGroups(normalized.map((g) => g.id));
+        return { ...prev, notebookGroups: normalized };
+      });
     },
     reorderNotebookPage: (pageId, direction) => {
       setState((prev) => {

@@ -116,12 +116,52 @@ export const glowApi = {
   },
 
   notebook: {
-    createPage: (body: { category?: string; title: string; content: string }) =>
-      request<{ id: string }>('POST', '/notebook/pages', body),
-    updatePage: (id: string, patch: { category?: string; title?: string; content?: string }) =>
-      request('PATCH', `/notebook/pages/${id}`, patch),
+    createPage: (body: {
+      category?: string;
+      group_id?: string | null;
+      title: string;
+      content: string;
+    }) => request<{ id: string }>('POST', '/notebook/pages', body),
+    updatePage: (
+      id: string,
+      patch: { category?: string; group_id?: string | null; title?: string; content?: string },
+    ) => request('PATCH', `/notebook/pages/${id}`, patch),
     reorderPages: (orderedIds: string[]) =>
       request('PATCH', '/notebook/pages/reorder', { orderedIds }),
+    deletePage: (id: string) => request('DELETE', `/notebook/pages/${id}`),
+    listGroups: () =>
+      request<
+        Array<{
+          id: string;
+          section: string;
+          parent_id: string | null;
+          name: string;
+          sort_order: number;
+        }>
+      >('GET', '/notebook/groups'),
+    createGroup: (body: {
+      section: string;
+      parent_id?: string | null;
+      name: string;
+      sort_order?: number;
+    }) =>
+      request<{
+        id: string;
+        section: string;
+        parent_id: string | null;
+        name: string;
+        sort_order: number;
+      }>('POST', '/notebook/groups', body),
+    updateGroup: (
+      id: string,
+      patch: { section?: string; parent_id?: string | null; name?: string; sort_order?: number },
+    ) => request('PATCH', `/notebook/groups/${id}`, patch),
+    reorderGroups: (orderedIds: string[]) =>
+      request('PATCH', '/notebook/groups/reorder', { orderedIds }),
+    deleteGroup: (id: string, mode: 'promote' | 'cascade' = 'promote') =>
+      request('DELETE', `/notebook/groups/${id}?mode=${mode}`),
+    deleteSection: (name: string) =>
+      request('DELETE', `/notebook/sections/${encodeURIComponent(name)}`),
   },
 
   money: {
