@@ -104,6 +104,7 @@ export function CatatuPengingatTab({
   const [debtDueDate, setDebtDueDate] = useState(() => toIsoDate(new Date()));
   const [debtCoaId, setDebtCoaId] = useState('');
   const [savingDebt, setSavingDebt] = useState(false);
+  const [debtError, setDebtError] = useState<string | null>(null);
 
   // Custom Reminders + Alarm
   const [reminders, setReminders] = useState<CustomReminderItem[]>([]);
@@ -227,6 +228,7 @@ export function CatatuPengingatTab({
     setDebtAmount('');
     setDebtDueDate(toIsoDate(new Date()));
     setDebtCoaId(expenseCoas[0]?.id ?? '');
+    setDebtError(null);
     setDebtModalOpen(true);
   };
 
@@ -237,30 +239,34 @@ export function CatatuPengingatTab({
     setDebtAmount(String(b.original_amount ?? b.amount));
     setDebtDueDate(b.due_date);
     setDebtCoaId(b.coa_id ?? expenseCoas[0]?.id ?? '');
+    setDebtError(null);
     setDebtModalOpen(true);
   };
 
   const handleSaveDebt = async (e: FormEvent) => {
     e.preventDefault();
-    const amt = Number(debtAmount);
+    const amt = Math.round(Number(debtAmount));
     if (!debtTitle.trim() || !amt || amt <= 0) return;
     setSavingDebt(true);
+    setDebtError(null);
     try {
-      if (editingBill) {
-        await moneyApi.updateBill(editingBill.id, {
-          title: debtTitle.trim(),
-          amount: amt,
-          due_date: debtDueDate,
-          coa_id: debtCoaId || undefined,
-        });
-      } else {
-        await moneyApi.createBill({
-          title: debtTitle.trim(),
-          amount: amt,
-          due_date: debtDueDate,
-          coa_id: debtCoaId || expenseCoas[0]?.id || 'coa_14',
-          kind: billKind,
-        });
+      const res = editingBill
+        ? await moneyApi.updateBill(editingBill.id, {
+            title: debtTitle.trim(),
+            amount: amt,
+            due_date: debtDueDate,
+            coa_id: debtCoaId || undefined,
+          })
+        : await moneyApi.createBill({
+            title: debtTitle.trim(),
+            amount: amt,
+            due_date: debtDueDate,
+            coa_id: debtCoaId || expenseCoas[0]?.id || 'coa_14',
+            kind: billKind,
+          });
+      if (res.error) {
+        setDebtError(res.error);
+        return;
       }
       setDebtModalOpen(false);
       await onChanged();
@@ -910,6 +916,9 @@ export function CatatuPengingatTab({
                 </option>
               ))}
             </select>
+            {debtError && (
+              <p className="rounded-xl bg-red-50 px-3 py-2 text-[12px] text-red-700">{debtError}</p>
+            )}
             <button
               type="submit"
               disabled={savingDebt}
