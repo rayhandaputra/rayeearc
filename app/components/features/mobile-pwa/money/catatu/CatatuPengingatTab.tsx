@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlarmClock,
   BellRing,
@@ -90,7 +91,7 @@ export function CatatuPengingatTab({
   onChanged,
 }: CatatuPengingatTabProps) {
   const [subTab, setSubTab] = useState<'rutin' | 'hutang' | 'custom'>('rutin');
-  const [paidFilter, setPaidFilter] = useState<'unpaid' | 'paid'>('unpaid');
+  const [showPaidHistory, setShowPaidHistory] = useState(false);
   const [weekOffset, setWeekOffset] = useState(0);
   const [selectedIsoDate, setSelectedIsoDate] = useState<string | null>(null);
   const [monthModalOpen, setMonthModalOpen] = useState(false);
@@ -205,10 +206,15 @@ export function CatatuPengingatTab({
     return cells;
   }, [periodYear, periodMonth, billDatesSet]);
 
+  const isPaid = (b: TvBillItem) => b.status === 'paid' || b.is_paid === true;
+
   const rutinCount = useMemo(
     () =>
       bills.filter(
-        (b) => b.bill_type === 'REGULAR' && (!selectedIsoDate || b.due_date === selectedIsoDate),
+        (b) =>
+          b.bill_type === 'REGULAR' &&
+          !isPaid(b) &&
+          (!selectedIsoDate || b.due_date === selectedIsoDate),
       ).length,
     [bills, selectedIsoDate],
   );
@@ -217,6 +223,7 @@ export function CatatuPengingatTab({
       bills.filter(
         (b) =>
           (b.bill_type === 'INSTALLMENT' || b.bill_type === 'ARREARS') &&
+          !isPaid(b) &&
           (!selectedIsoDate || b.due_date === selectedIsoDate),
       ).length,
     [bills, selectedIsoDate],
@@ -231,7 +238,6 @@ export function CatatuPengingatTab({
     return base.filter((b) => b.due_date === selectedIsoDate);
   }, [bills, subTab, selectedIsoDate]);
 
-  const isPaid = (b: TvBillItem) => b.status === 'paid' || b.is_paid === true;
   const unpaidAll = visibleBills.filter((b) => !isPaid(b));
   const paidBills = visibleBills.filter((b) => isPaid(b));
   const urgentBills = unpaidAll.slice(0, 1);
@@ -415,7 +421,10 @@ export function CatatuPengingatTab({
       <div className="grid grid-cols-3 rounded-full border border-[#E8DFD5] bg-[#F5EFE8] p-1 text-[12px]">
         <button
           type="button"
-          onClick={() => setSubTab('rutin')}
+          onClick={() => {
+            setSubTab('rutin');
+            setShowPaidHistory(false);
+          }}
           className={`rounded-full py-1.5 font-semibold transition ${
             subTab === 'rutin' ? 'bg-white text-[#2B1E20] shadow-sm' : 'text-[#6C625F]'
           }`}
@@ -424,7 +433,10 @@ export function CatatuPengingatTab({
         </button>
         <button
           type="button"
-          onClick={() => setSubTab('hutang')}
+          onClick={() => {
+            setSubTab('hutang');
+            setShowPaidHistory(false);
+          }}
           className={`rounded-full py-1.5 font-semibold transition ${
             subTab === 'hutang' ? 'bg-white text-[#2B1E20] shadow-sm' : 'text-[#6C625F]'
           }`}
@@ -433,7 +445,10 @@ export function CatatuPengingatTab({
         </button>
         <button
           type="button"
-          onClick={() => setSubTab('custom')}
+          onClick={() => {
+            setSubTab('custom');
+            setShowPaidHistory(false);
+          }}
           className={`rounded-full py-1.5 font-semibold transition ${
             subTab === 'custom' ? 'bg-white text-[#2B1E20] shadow-sm' : 'text-[#6C625F]'
           }`}
@@ -549,47 +564,31 @@ export function CatatuPengingatTab({
           </div>
         </section>
       ) : (
-        <>
-          {(subTab === 'hutang' || subTab === 'rutin') && (
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="grid grid-cols-2 rounded-full border border-[#E8DFD5] bg-[#F5EFE8] p-0.5 text-[11.5px]">
-                  <button
-                    type="button"
-                    onClick={() => setPaidFilter('unpaid')}
-                    className={`rounded-full px-3 py-1 font-semibold transition ${
-                      paidFilter === 'unpaid' ? 'bg-white text-[#2B1E20] shadow-xs' : 'text-[#6C625F]'
-                    }`}
-                  >
-                    Belum Lunas ({unpaidAll.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPaidFilter('paid')}
-                    className={`rounded-full px-3 py-1 font-semibold transition ${
-                      paidFilter === 'paid' ? 'bg-white text-[#1E6B43] shadow-xs' : 'text-[#6C625F]'
-                    }`}
-                  >
-                    Sudah Lunas ({paidBills.length})
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => openAddBill(subTab === 'rutin' ? 'RECURRING_BILL' : 'ARREARS')}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#A63D17] px-3 py-1.5 text-[11.5px] font-semibold text-white"
-                >
-                  <Plus className="h-3.5 w-3.5" />{' '}
-                  {subTab === 'rutin' ? 'Tambah Tagihan' : 'Tambah Hutang'}
-                </button>
-              </div>
-              <div className="flex items-center justify-between rounded-2xl border border-[#DDF3E4] bg-[#F3FBF6] px-3.5 py-2 text-[12px]">
-                <span className="font-medium text-[#1E6B43]">Total Dibayar Periode Ini</span>
-                <span className="font-mono font-bold tabular-nums text-[#1E6B43]">
-                  {formatIdr(totalPaidAmount, hideAmounts)}
-                </span>
-              </div>
+        <div className="relative min-h-[380px] overflow-hidden">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2 px-0.5">
+              <button
+                type="button"
+                onClick={() => setShowPaidHistory(true)}
+                className="text-[12.5px] font-semibold text-[#A63D17] underline decoration-[#A63D17] underline-offset-4 active:opacity-75"
+              >
+                Riwayat Lunas ({paidBills.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => openAddBill(subTab === 'rutin' ? 'RECURRING_BILL' : 'ARREARS')}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#A63D17] px-3 py-1.5 text-[11.5px] font-semibold text-white"
+              >
+                <Plus className="h-3.5 w-3.5" />{' '}
+                {subTab === 'rutin' ? 'Tambah Tagihan' : 'Tambah Hutang'}
+              </button>
             </div>
-          )}
+            <div className="flex items-center justify-between rounded-2xl border border-[#DDF3E4] bg-[#F3FBF6] px-3.5 py-2 text-[12px]">
+              <span className="font-medium text-[#1E6B43]">Total Dibayar Periode Ini</span>
+              <span className="font-mono font-bold tabular-nums text-[#1E6B43]">
+                {formatIdr(totalPaidAmount, hideAmounts)}
+              </span>
+            </div>
 
           {/* Cross-Actor Claims Panel (di subTab Hutang) */}
           {subTab === 'hutang' && activeClaims.length > 0 && (
@@ -686,7 +685,7 @@ export function CatatuPengingatTab({
           )}
 
           {/* Segera Jatuh Tempo */}
-          {paidFilter === 'unpaid' && urgentBills.length > 0 && (
+          {urgentBills.length > 0 && (
             <section className="space-y-2">
               <div className="flex items-center justify-between text-[12px]">
                 <span className="font-semibold text-[#2B1E20]">Segera Jatuh Tempo</span>
@@ -749,7 +748,7 @@ export function CatatuPengingatTab({
           )}
 
           {/* Jadwal Berikutnya */}
-          {paidFilter === 'unpaid' && upcomingBills.length > 0 && (
+          {upcomingBills.length > 0 && (
             <section className="space-y-2">
               <p className="text-[12px] font-semibold text-[#6C625F]">Jadwal Berikutnya</p>
               {upcomingBills.map((b, i) => {
@@ -807,48 +806,84 @@ export function CatatuPengingatTab({
             </section>
           )}
 
-          {/* Sudah Lunas Periode Ini */}
-          {paidFilter === 'paid' && paidBills.length > 0 && (
-            <section className="space-y-2">
-              <p className="text-[12px] font-semibold text-[#6C625F]">Sudah Lunas Periode Ini</p>
-              {paidBills.map((b) => (
-                <div
-                  key={b.id}
-                  className="flex items-center justify-between gap-3 rounded-[20px] border border-[#E8DFD5] bg-white p-3.5 shadow-sm"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#DDF3E4] text-[#1E6B43]">
-                      <Zap className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <p className="text-[14px] font-bold text-[#2B1E20]">{b.title}</p>
-                      <p className="text-[11.5px] text-[#6C625F]">
-                        Lunas · {b.due_date}
-                        {(b.coa_name || expenseCoas.find((c) => c.id === b.coa_id)?.name) && (
-                          <> · {b.coa_name || expenseCoas.find((c) => c.id === b.coa_id)?.name}</>
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-mono text-[12.5px] font-semibold tabular-nums text-[#2B1E20]">
-                      {formatIdr(b.original_amount ?? b.amount, hideAmounts)}
-                    </p>
-                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#DDF3E4] px-2 py-0.5 text-[10.5px] font-semibold text-[#1E6B43]">
-                      <Check className="h-3 w-3" /> Lunas
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </section>
-          )}
-
-          {visibleBills.length === 0 && activeClaims.length === 0 && (
+          {unpaidAll.length === 0 && activeClaims.length === 0 && (
             <div className="rounded-[20px] border border-[#E8DFD5] bg-white p-6 text-center text-[12.5px] text-[#6C625F]">
-              Tidak ada tagihan atau pengingat di pilihan ini.
+              Tidak ada tagihan atau hutang belum lunas di pilihan ini.
             </div>
           )}
-        </>
+          </div>
+
+          {/* Slide-in Riwayat Lunas Overlay (dari kanan ke kiri menimpa halaman utama) */}
+          <AnimatePresence>
+            {showPaidHistory && (
+              <motion.div
+                initial={{ x: '100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '100%' }}
+                transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+                className="absolute inset-0 z-10 space-y-2.5 overflow-y-auto bg-[#FAF6F0] pb-4"
+              >
+                <div className="flex items-center justify-between gap-2 px-0.5 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowPaidHistory(false)}
+                    className="text-[12.5px] font-semibold text-[#A63D17] underline decoration-[#A63D17] underline-offset-4 active:opacity-75"
+                  >
+                    ← Kembali
+                  </button>
+                  <span className="text-[12px] font-bold text-[#2B1E20]">
+                    Riwayat Lunas · {subTab === 'rutin' ? 'Tagihan Rutin' : 'Hutang'} ({paidBills.length})
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between rounded-2xl border border-[#DDF3E4] bg-[#F3FBF6] px-3.5 py-2 text-[12px]">
+                  <span className="font-medium text-[#1E6B43]">Total Dibayar Periode Ini</span>
+                  <span className="font-mono font-bold tabular-nums text-[#1E6B43]">
+                    {formatIdr(totalPaidAmount, hideAmounts)}
+                  </span>
+                </div>
+
+                {paidBills.length === 0 ? (
+                  <div className="rounded-[20px] border border-[#E8DFD5] bg-white p-6 text-center text-[12.5px] text-[#6C625F]">
+                    Belum ada riwayat lunas pada periode ini.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {paidBills.map((b) => (
+                      <div
+                        key={b.id}
+                        className="flex items-center justify-between gap-3 rounded-[20px] border border-[#E8DFD5] bg-white p-3.5 shadow-sm"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#DDF3E4] text-[#1E6B43]">
+                            <Zap className="h-4 w-4" />
+                          </div>
+                          <div>
+                            <p className="text-[14px] font-bold text-[#2B1E20]">{b.title}</p>
+                            <p className="text-[11.5px] text-[#6C625F]">
+                              Lunas · {b.due_date}
+                              {(b.coa_name || expenseCoas.find((c) => c.id === b.coa_id)?.name) && (
+                                <> · {b.coa_name || expenseCoas.find((c) => c.id === b.coa_id)?.name}</>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-mono text-[12.5px] font-semibold tabular-nums text-[#2B1E20]">
+                            {formatIdr(b.original_amount ?? b.amount, hideAmounts)}
+                          </p>
+                          <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#DDF3E4] px-2 py-0.5 text-[10.5px] font-semibold text-[#1E6B43]">
+                            <Check className="h-3 w-3" /> Lunas
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       )}
 
       {/* Modal Kalender 1 Bulan Penuh */}
