@@ -244,22 +244,22 @@ export function CatatuCatatTab({
         <ArrowRight className="h-4 w-4 shrink-0 text-[#A63D17]" />
       </button>
 
-      {/* Scrollable Chat Feed dengan padding bottom aman setinggi dock + bottom nav */}
-      <div className="flex-1 space-y-4 px-3.5 pt-3 pb-[205px]">
+      {/* Scrollable Chat Feed dengan padding bottom pas setinggi dock */}
+      <div className={`flex-1 space-y-2 px-3.5 pt-2 ${showStrip ? 'pb-[148px]' : 'pb-[116px]'}`}>
         {/* Riwayat Chat Persisten dari DB per tanggal */}
         {groupedHistory.map((grp) => (
-          <div key={grp.date} className="space-y-2.5">
-            <div className="flex justify-center">
-              <span className="rounded-full border border-[#E8DFD5] bg-white px-3.5 py-1 text-[11px] font-medium text-[#6C625F]">
+          <div key={grp.date} className="space-y-1.5">
+            <div className="flex justify-center py-0.5">
+              <span className="text-[10.5px] font-medium text-[#8B817C]">
                 {grp.label}
               </span>
             </div>
             {grp.items.map((msg) =>
               msg.role === 'user' ? (
                 <div key={msg.id} className="flex justify-end">
-                  <div className="max-w-[78%] rounded-[18px] rounded-br-[4px] bg-[#A63D17] px-3.5 py-2.5 text-[12.5px] leading-snug text-white shadow-xs">
+                  <div className="max-w-[78%] rounded-[16px] rounded-br-[4px] bg-[#A63D17] px-3 py-2 text-[12px] leading-snug text-white shadow-xs">
                     <p>{msg.content}</p>
-                    <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-white/80">
+                    <div className="mt-0.5 flex items-center justify-end gap-1 text-[9.5px] text-white/80">
                       <span>{new Date(msg.created_on).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
                       <CheckCheck className="h-3 w-3" />
                     </div>
@@ -268,9 +268,9 @@ export function CatatuCatatTab({
               ) : (
                 <div
                   key={msg.id}
-                  className="inline-flex max-w-[92%] items-center gap-1.5 rounded-full border border-[#E8DFD5] bg-white px-3 py-1.5 text-[11.5px] text-[#4A413E]"
+                  className="inline-flex max-w-[92%] items-center gap-1 rounded-xl border border-[#E8DFD5]/80 bg-white/50 px-2.5 py-1 text-[10.5px] leading-tight text-[#4A413E]"
                 >
-                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#A63D17]" />
+                  <Sparkles className="h-3 w-3 shrink-0 text-[#A63D17]" />
                   <span>{msg.content}</span>
                 </div>
               ),
@@ -280,10 +280,10 @@ export function CatatuCatatTab({
 
         {/* Riwayat Transaksi Jurnal Harian dengan tombol Ubah Pos */}
         {groupedActivities.map((grp) => (
-          <div key={`tx-${grp.date}`} className="space-y-3">
+          <div key={`tx-${grp.date}`} className="space-y-2">
             {groupedHistory.every((h) => h.date !== grp.date) && (
-              <div className="flex justify-center">
-                <span className="rounded-full border border-[#E8DFD5] bg-white px-3.5 py-1 text-[11px] font-medium text-[#6C625F]">
+              <div className="flex justify-center py-0.5">
+                <span className="text-[10.5px] font-medium text-[#8B817C]">
                   {grp.label}
                 </span>
               </div>
@@ -300,39 +300,39 @@ export function CatatuCatatTab({
                   : 'bg-[#FBEAE3] text-[#A63D17]';
 
               return (
-                <div key={act.id} className="space-y-2">
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E8DFD5] bg-white px-3 py-1 text-[11px] text-[#4A413E]">
-                    <Sparkles className="h-3 w-3 text-[#A63D17]" />
+                <div key={act.id} className="space-y-1">
+                  <div className="inline-flex items-center gap-1 rounded-xl border border-[#E8DFD5]/80 bg-white/50 px-2.5 py-0.5 text-[10px] leading-tight text-[#4A413E]">
+                    <Sparkles className="h-2.5 w-2.5 text-[#A63D17]" />
                     <span>Tercatat ke Pos {act.category_name}</span>
                   </div>
 
-                  <div className="rounded-[20px] border border-[#E8DFD5] bg-white p-3.5 shadow-xs">
+                  <div className="rounded-[14px] border border-[#E8DFD5] bg-white p-2.5 shadow-xs">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2.5">
                         <div
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${iconBg}`}
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${iconBg}`}
                         >
-                          <Icon className="h-4 w-4" />
+                          <Icon className="h-3.5 w-3.5" />
                         </div>
                         <div>
-                          <p className="text-[14px] font-bold text-[#2B1E20]">{act.description}</p>
-                          <p className="text-[11.5px] text-[#6C625F]">
+                          <p className="text-[12.5px] font-bold leading-tight text-[#2B1E20]">{act.description}</p>
+                          <p className="text-[10.5px] leading-tight text-[#6C625F]">
                             Pos {act.category_name} · {act.recorded_by}
                           </p>
                         </div>
                       </div>
-                      <span className="font-mono text-[13.5px] font-bold tabular-nums text-[#2B1E20]">
+                      <span className="font-mono text-[12px] font-bold tabular-nums text-[#2B1E20]">
                         {formatIdr(act.amount, hideAmounts)}
                       </span>
                     </div>
-                    <div className="mt-2.5 flex items-center justify-between border-t border-[#F2EAE2] pt-2">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#DDF3E4] px-2.5 py-0.5 text-[11px] font-semibold text-[#1E6B43]">
-                        <Check className="h-3 w-3" /> Tercatat
+                    <div className="mt-2 flex items-center justify-between border-t border-[#F2EAE2] pt-1.5">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#DDF3E4] px-2 py-0.5 text-[10px] font-semibold text-[#1E6B43]">
+                        <Check className="h-2.5 w-2.5" /> Tercatat
                       </span>
                       <button
                         type="button"
                         onClick={() => openEditPos(act)}
-                        className="text-[11.5px] font-semibold text-[#A63D17]"
+                        className="text-[10.5px] font-semibold text-[#A63D17]"
                       >
                         Ubah pos
                       </button>
@@ -394,12 +394,12 @@ export function CatatuCatatTab({
             : [];
 
           return (
-            <div key={message.id} className="space-y-2">
+            <div key={message.id} className="space-y-1">
               {isUser && textParts && (
                 <div className="flex justify-end">
-                  <div className="max-w-[78%] rounded-[18px] rounded-br-[4px] bg-[#A63D17] px-3.5 py-2.5 text-[12.5px] leading-snug text-white shadow-xs">
+                  <div className="max-w-[78%] rounded-[16px] rounded-br-[4px] bg-[#A63D17] px-3 py-2 text-[12px] leading-snug text-white shadow-xs">
                     <p>{textParts}</p>
-                    <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-white/80">
+                    <div className="mt-0.5 flex items-center justify-end gap-1 text-[9.5px] text-white/80">
                       <span>Baru saja</span>
                       <CheckCheck className="h-3 w-3" />
                     </div>
@@ -408,9 +408,9 @@ export function CatatuCatatTab({
               )}
 
               {!isUser && textParts && (
-                <div className="space-y-1.5">
-                  <div className="inline-flex max-w-[92%] items-center gap-1.5 rounded-full border border-[#E8DFD5] bg-white px-3 py-1.5 text-[11.5px] text-[#4A413E]">
-                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#A63D17]" />
+                <div className="space-y-1">
+                  <div className="inline-flex max-w-[92%] items-center gap-1 rounded-xl border border-[#E8DFD5]/80 bg-white/50 px-2.5 py-1 text-[10.5px] leading-tight text-[#4A413E]">
+                    <Sparkles className="h-3 w-3 shrink-0 text-[#A63D17]" />
                     <span>{textParts}</span>
                   </div>
                   {isUnsupportedReply(textParts) && prevUserText && (
@@ -460,49 +460,49 @@ export function CatatuCatatTab({
                 return (
                   <div
                     key={d.draft_id}
-                    className="rounded-[20px] border border-[#E8DFD5] bg-white p-3.5 shadow-xs"
+                    className="rounded-[14px] border border-[#E8DFD5] bg-white p-2.5 shadow-xs"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FBEAE3] text-[#A63D17]">
-                          <ShoppingBag className="h-4 w-4" />
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FBEAE3] text-[#A63D17]">
+                          <ShoppingBag className="h-3.5 w-3.5" />
                         </div>
                         <div>
-                          <p className="text-[14px] font-bold text-[#2B1E20]">
+                          <p className="text-[12.5px] font-bold leading-tight text-[#2B1E20]">
                             {d.note || d.category_name}
                           </p>
-                          <p className="text-[11.5px] text-[#6C625F]">
+                          <p className="text-[10.5px] leading-tight text-[#6C625F]">
                             {d.category_name} · {d.account_name}
                           </p>
                         </div>
                       </div>
-                      <span className="font-mono text-[13.5px] font-bold tabular-nums text-[#2B1E20]">
+                      <span className="font-mono text-[12px] font-bold tabular-nums text-[#2B1E20]">
                         {formatIdr(d.amount, hideAmounts)}
                       </span>
                     </div>
 
                     {errMsg && (
-                      <p className="mt-2 rounded-xl bg-red-50 px-2.5 py-1.5 text-[11px] text-red-700">
+                      <p className="mt-1.5 rounded-lg bg-red-50 px-2 py-1 text-[10.5px] text-red-700">
                         {errMsg}
                       </p>
                     )}
 
-                    <div className="mt-2.5 flex items-center justify-between border-t border-[#F2EAE2] pt-2.5">
+                    <div className="mt-2 flex items-center justify-between border-t border-[#F2EAE2] pt-2">
                       {st === 'SAVED' ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#DDF3E4] px-2.5 py-0.5 text-[11px] font-semibold text-[#1E6B43]">
-                          <Check className="h-3 w-3" /> Tercatat
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#DDF3E4] px-2 py-0.5 text-[10px] font-semibold text-[#1E6B43]">
+                          <Check className="h-2.5 w-2.5" /> Tercatat
                         </span>
                       ) : st === 'CANCELLED' ? (
-                        <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] text-stone-500">
+                        <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] text-stone-500">
                           Dibatalkan
                         </span>
                       ) : (
-                        <div className="flex w-full items-center gap-2">
+                        <div className="flex w-full items-center gap-1.5">
                           <button
                             type="button"
                             disabled={st === 'SAVING'}
                             onClick={() => void handleSaveDraft(d)}
-                            className="flex-1 rounded-full bg-[#A63D17] py-1.5 text-[12px] font-semibold text-white disabled:opacity-50"
+                            className="flex-1 rounded-full bg-[#A63D17] py-1 text-[11px] font-semibold text-white disabled:opacity-50"
                           >
                             {st === 'SAVING' ? 'Menyimpan...' : 'Simpan'}
                           </button>
@@ -510,7 +510,7 @@ export function CatatuCatatTab({
                             type="button"
                             disabled={st === 'SAVING'}
                             onClick={() => handleCancelDraft(d.draft_id)}
-                            className="rounded-full border border-[#E8DFD5] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#6C625F]"
+                            className="rounded-full border border-[#E8DFD5] bg-white px-3 py-1 text-[11px] font-medium text-[#6C625F]"
                           >
                             Batal
                           </button>
