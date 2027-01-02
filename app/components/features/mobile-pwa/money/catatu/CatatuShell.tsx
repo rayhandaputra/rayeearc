@@ -105,10 +105,16 @@ export function CatatuShell() {
     family_code: 'FAM_RAYHAN',
   });
 
-  // Periode aktif (default Desember 2026) & opsi Include Data Keluarga
+  // Periode aktif: siklus gajian tgl 28 s/d 27 bulan berikutnya
+  // Contoh: tgl 2 Jan 2027 -> siklus 2026-12 (28 Des - 27 Jan), bulan aktif = Januari
   const [periodOffset, setPeriodOffset] = useState(0);
-  const baseYear = 2026;
-  const baseMonth = 12;
+  const now = new Date();
+  const activeCycleStart =
+    now.getDate() >= 28
+      ? new Date(now.getFullYear(), now.getMonth(), 1)
+      : new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const baseYear = activeCycleStart.getFullYear();
+  const baseMonth = activeCycleStart.getMonth() + 1;
   const totalMonths = baseYear * 12 + (baseMonth - 1) + periodOffset;
   const targetYear = Math.floor(totalMonths / 12);
   const targetMonth = (totalMonths % 12) + 1;
@@ -298,7 +304,8 @@ export function CatatuShell() {
   const expenseCoas = (dashboard?.coas ?? []).filter((c) => c.type === 'EXPENSE');
   const incomeCoas = (dashboard?.coas ?? []).filter((c) => c.type === 'INCOME');
 
-  const monthLabel = MONTH_FULL_ID[(targetMonth - 1 + 12) % 12] ?? 'Desember';
+  // Topbar menampilkan bulan aktif (bulan akhir siklus 28 prev - 27 current, mis. 28 Des - 27 Jan = Januari)
+  const monthLabel = MONTH_FULL_ID[targetMonth % 12] ?? 'Januari';
   const shortCycle = stripYearFromCycle(health?.period.cycle_label, targetMonth);
 
   return (

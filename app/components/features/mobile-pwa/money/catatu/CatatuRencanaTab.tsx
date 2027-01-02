@@ -93,13 +93,19 @@ export function CatatuRencanaTab({
   const [busy, setBusy] = useState(false);
   const [batchFeedback, setBatchFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
 
-  // Weekly Shopping Plans (ala /glow/groceries + multi-budget mapping)
+  // Weekly Shopping Plans & Custom Distribution Sections (ala /glow/groceries + multi-budget mapping)
   const [shoppingPlans, setShoppingPlans] = useState<WeeklyShoppingPlan[]>([]);
   const [newPlanWeek, setNewPlanWeek] = useState('Minggu 1');
   const [newPlanTitle, setNewPlanTitle] = useState('');
+  const [newDistTag, setNewDistTag] = useState('Istri');
+  const [newDistTitle, setNewDistTitle] = useState('');
   const [newItemTextByPlan, setNewItemTextByPlan] = useState<Record<string, string>>({});
+  const [newItemAmtByPlan, setNewItemAmtByPlan] = useState<Record<string, string>>({});
   const [mapCoaByPlan, setMapCoaByPlan] = useState<Record<string, string>>({});
   const [mapAmtByPlan, setMapAmtByPlan] = useState<Record<string, string>>({});
+
+  const regularShoppingPlans = shoppingPlans.filter((p) => !p.week_label.startsWith('DIST|'));
+  const distributionPlans = shoppingPlans.filter((p) => p.week_label.startsWith('DIST|'));
 
   // Edit Modals: Pengeluaran / Tabungan & Pemasukan
   const [editingCategory, setEditingCategory] = useState<{
@@ -165,15 +171,42 @@ export function CatatuRencanaTab({
     await loadShoppingPlans();
   };
 
+  const handleCreateDistributionPlan = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!newDistTitle.trim()) return;
+    await catatuApi.createShoppingPlan({
+      period_key: periodKey,
+      week_label: `DIST|${newDistTag.trim() || 'Umum'}`,
+      title: newDistTitle.trim(),
+      items: [],
+      budget_mappings: [],
+    });
+    setNewDistTitle('');
+    await loadShoppingPlans();
+  };
+
   const handleAddShoppingItem = async (plan: WeeklyShoppingPlan) => {
     const text = (newItemTextByPlan[plan.id] ?? '').trim();
     if (!text) return;
+    const estAmt = Number(newItemAmtByPlan[plan.id] || 0);
     const nextItems = [
       ...plan.items,
-      { id: `si_${Date.now()}`, name: text, done: false },
+      {
+        id: `si_${Date.now()}`,
+        name: text,
+        ...(estAmt > 0 ? { estimated_amount: estAmt } : {}),
+        done: false,
+      },
     ];
     await catatuApi.updateShoppingPlan(plan.id, { items: nextItems });
     setNewItemTextByPlan((p) => ({ ...p, [plan.id]: '' }));
+    setNewItemAmtByPlan((p) => ({ ...p, [plan.id]: '' }));
+    await loadShoppingPlans();
+  };
+
+  const handleRemoveShoppingItem = async (plan: WeeklyShoppingPlan, itemId: string) => {
+    const nextItems = plan.items.filter((it) => it.id !== itemId);
+    await catatuApi.updateShoppingPlan(plan.id, { items: nextItems });
     await loadShoppingPlans();
   };
 
@@ -206,6 +239,183 @@ export function CatatuRencanaTab({
   };
 
   const unallocated = totalIncome - totalBudget;
+
+  const renderPlanCard = (plan: WeeklyShoppingPlan, isDistribution: boolean) => {
+    const badgeLabel = isDistribution
+      ? plan.week_label.replace(/^DIST\|/, '') || 'Distribusi'
+      : plan.week_label;
+    const itemsTotal = plan.items.reduce((s, it) => s + (it.estimated_amount ?? 0), 0);
+    const displayTotal = plan.total_mapped_budget > 0 ? plan.total_mapped_budget : itemsTotal;
+
+    return (
+      <section
+        key={plan.id}
+        className="space-y-2.5 rounded-[20px] border border-[#E8DFD5] bg-white p-4 shadow-sm"
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                isDistribution
+                  ? 'bg-[#FBEAE3] text-[#A63D17]'
+                  : 'bg-[#FEF3C7] text-[#92400E]'
+              }`}
+            >
+              {badgeLabel}
+            </span>
+            <h4 className="mt-1 text-[14px] font-bold text-[#2B1E20]">{plan.title}</h4>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[12.5px] font-bold text-[#1E6B43]">
+              {formatIdr(displayTotal, hideAmounts)}
+            </span>
+            <button
+              type="button"
+              onClick={async () => {
+                await catatuApi.deleteShoppingPlan(plan.id);
+                await loadShoppingPlans();
+              }}
+              className="p-1 text-[#8B817C]"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Checklist Item Free-Text */}
+        <div className="space-y-1">
+          {plan.items.map((it) => (
+            <div
+              key={it.id}
+              className="flex items-center justify-between gap-2 rounded-xl bg-[#FAF6F0] px-2.5 py-1.5 text-[12px]"
+            >
+              <button
+                type="button"
+                onClick={() => void handleToggleShoppingItem(plan, it.id)}
+                className="flex min-w-0 flex-1 items-center gap-2 text-left"
+              >
+                <span
+                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                    it.done ? 'border-[#1E6B43] bg-[#1E6B43] text-white' : 'border-[#D1C5B8]'
+                  }`}
+                >
+                  {it.done && <Check className="h-3 w-3" />}
+                </span>
+                <span className={`truncate ${it.done ? 'line-through text-[#8B817C]' : 'text-[#2B1E20]'}`}>
+                  {it.name}
+                </span>
+              </button>
+              <div className="flex items-center gap-1.5">
+                {it.estimated_amount && it.estimated_amount > 0 ? (
+                  <span className="font-mono text-[11px] font-semibold text-[#2B1E20]">
+                    {formatIdr(it.estimated_amount, hideAmounts)}
+                  </span>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => void handleRemoveShoppingItem(plan, it.id)}
+                  className="text-[#8B817C] hover:text-red-600"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+          ))}
+          <div className="flex gap-1.5 pt-1">
+            <input
+              type="text"
+              value={newItemTextByPlan[plan.id] ?? ''}
+              onChange={(e) =>
+                setNewItemTextByPlan((p) => ({ ...p, [plan.id]: e.target.value }))
+              }
+              placeholder={isDistribution ? '+ Tambah item distribusi...' : '+ Tambah item belanjaan...'}
+              className="min-w-0 flex-1 rounded-xl border border-[#E2D6C8] bg-[#FAF6F0] px-2.5 py-1.5 text-[11.5px]"
+            />
+            {isDistribution && (
+              <input
+                type="number"
+                value={newItemAmtByPlan[plan.id] ?? ''}
+                onChange={(e) =>
+                  setNewItemAmtByPlan((p) => ({ ...p, [plan.id]: e.target.value }))
+                }
+                placeholder="Rp"
+                className="w-24 rounded-xl border border-[#E2D6C8] bg-[#FAF6F0] px-2 py-1.5 font-mono text-[11px]"
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => void handleAddShoppingItem(plan)}
+              className="rounded-xl bg-[#2B1E20] px-3 py-1.5 text-[11px] font-semibold text-white"
+            >
+              Tambah
+            </button>
+          </div>
+        </div>
+
+        {/* Mapping Multiple Anggaran + Nominal Custom */}
+        <div className="border-t border-[#F2EAE2] pt-2.5">
+          <p className="mb-1.5 text-[11px] font-semibold text-[#6C625F]">
+            {isDistribution
+              ? 'Sumber Pos Anggaran (Multi-Pos & Nominal Custom)'
+              : 'Sumber Anggaran (Multi-Pos & Nominal Custom)'}
+          </p>
+          <div className="space-y-1">
+            {plan.budget_mappings.map((m, idx) => (
+              <div
+                key={`${m.coa_id}-${idx}`}
+                className="flex items-center justify-between rounded-xl bg-[#F5EFE8] px-2.5 py-1.5 text-[11.5px]"
+              >
+                <span className="font-medium text-[#2B1E20]">{m.coa_name}</span>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono font-bold text-[#A63D17]">
+                    {formatIdr(m.custom_amount, hideAmounts)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void handleRemoveBudgetMapping(plan, idx)}
+                    className="text-[#8B817C]"
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-2 flex gap-1.5">
+            <select
+              value={mapCoaByPlan[plan.id] || expenseCoas[0]?.id || ''}
+              onChange={(e) =>
+                setMapCoaByPlan((p) => ({ ...p, [plan.id]: e.target.value }))
+              }
+              className="min-w-0 flex-1 rounded-xl border border-[#E2D6C8] bg-[#FAF6F0] px-2 py-1.5 text-[11px]"
+            >
+              {expenseCoas.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              value={mapAmtByPlan[plan.id] ?? ''}
+              onChange={(e) =>
+                setMapAmtByPlan((p) => ({ ...p, [plan.id]: e.target.value }))
+              }
+              placeholder="Rp"
+              className="w-24 rounded-xl border border-[#E2D6C8] bg-[#FAF6F0] px-2 py-1.5 font-mono text-[11px]"
+            />
+            <button
+              type="button"
+              onClick={() => void handleAddBudgetMapping(plan)}
+              className="rounded-xl bg-[#A63D17] px-2.5 py-1.5 text-[11px] font-semibold text-white"
+            >
+              + Pos
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-3.5 pb-2">
@@ -248,10 +458,10 @@ export function CatatuRencanaTab({
           { id: 'anggaran', label: `Pengeluaran (${budgets.length})` },
           { id: 'tabungan', label: `Tabungan (${savingsCoas.length})` },
           { id: 'pemasukan', label: `Pemasukan (${incomePlans.length})` },
-          { id: 'belanja', label: `Belanja (${shoppingPlans.length})` },
+          { id: 'belanja', label: `Belanja (${regularShoppingPlans.length})` },
           {
             id: 'saran',
-            label: `${isHusband ? 'Distribusi' : 'Rincian'} (${allocationPlan?.istri_items?.length ?? 0})`,
+            label: `${isHusband ? 'Distribusi' : 'Rincian'} (${(allocationPlan?.istri_items?.length ?? 0) + distributionPlans.length})`,
           },
         ].map((t) => (
           <button
@@ -474,140 +684,46 @@ export function CatatuRencanaTab({
             </div>
           </form>
 
-          {shoppingPlans.map((plan) => (
-            <section
-              key={plan.id}
-              className="space-y-2.5 rounded-[20px] border border-[#E8DFD5] bg-white p-4 shadow-sm"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-semibold text-[#92400E]">
-                    {plan.week_label}
-                  </span>
-                  <h4 className="mt-1 text-[14px] font-bold text-[#2B1E20]">{plan.title}</h4>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[12.5px] font-bold text-[#1E6B43]">
-                    {formatIdr(plan.total_mapped_budget, hideAmounts)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await catatuApi.deleteShoppingPlan(plan.id);
-                      await loadShoppingPlans();
-                    }}
-                    className="p-1 text-[#8B817C]"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Checklist Item Free-Text */}
-              <div className="space-y-1">
-                {plan.items.map((it) => (
-                  <button
-                    key={it.id}
-                    type="button"
-                    onClick={() => void handleToggleShoppingItem(plan, it.id)}
-                    className="flex w-full items-center gap-2 rounded-xl bg-[#FAF6F0] px-2.5 py-1.5 text-left text-[12px]"
-                  >
-                    <span
-                      className={`flex h-4 w-4 items-center justify-center rounded border ${
-                        it.done ? 'border-[#1E6B43] bg-[#1E6B43] text-white' : 'border-[#D1C5B8]'
-                      }`}
-                    >
-                      {it.done && <Check className="h-3 w-3" />}
-                    </span>
-                    <span className={it.done ? 'line-through text-[#8B817C]' : 'text-[#2B1E20]'}>
-                      {it.name}
-                    </span>
-                  </button>
-                ))}
-                <div className="flex gap-1.5 pt-1">
-                  <input
-                    type="text"
-                    value={newItemTextByPlan[plan.id] ?? ''}
-                    onChange={(e) =>
-                      setNewItemTextByPlan((p) => ({ ...p, [plan.id]: e.target.value }))
-                    }
-                    placeholder="+ Tambah item belanjaan..."
-                    className="min-w-0 flex-1 rounded-xl border border-[#E2D6C8] bg-[#FAF6F0] px-2.5 py-1.5 text-[11.5px]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => void handleAddShoppingItem(plan)}
-                    className="rounded-xl bg-[#2B1E20] px-3 py-1.5 text-[11px] font-semibold text-white"
-                  >
-                    Tambah
-                  </button>
-                </div>
-              </div>
-
-              {/* Mapping Multiple Anggaran + Nominal Custom */}
-              <div className="border-t border-[#F2EAE2] pt-2.5">
-                <p className="mb-1.5 text-[11px] font-semibold text-[#6C625F]">
-                  Sumber Anggaran (Multi-Pos &amp; Nominal Custom)
-                </p>
-                <div className="space-y-1">
-                  {plan.budget_mappings.map((m, idx) => (
-                    <div
-                      key={`${m.coa_id}-${idx}`}
-                      className="flex items-center justify-between rounded-xl bg-[#F5EFE8] px-2.5 py-1.5 text-[11.5px]"
-                    >
-                      <span className="font-medium text-[#2B1E20]">{m.coa_name}</span>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold text-[#A63D17]">
-                          {formatIdr(m.custom_amount, hideAmounts)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => void handleRemoveBudgetMapping(plan, idx)}
-                          className="text-[#8B817C]"
-                        >
-                          ×
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-2 flex gap-1.5">
-                  <select
-                    value={mapCoaByPlan[plan.id] || expenseCoas[0]?.id || ''}
-                    onChange={(e) =>
-                      setMapCoaByPlan((p) => ({ ...p, [plan.id]: e.target.value }))
-                    }
-                    className="min-w-0 flex-1 rounded-xl border border-[#E2D6C8] bg-[#FAF6F0] px-2 py-1.5 text-[11px]"
-                  >
-                    {expenseCoas.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="number"
-                    value={mapAmtByPlan[plan.id] ?? ''}
-                    onChange={(e) =>
-                      setMapAmtByPlan((p) => ({ ...p, [plan.id]: e.target.value }))
-                    }
-                    placeholder="Rp"
-                    className="w-24 rounded-xl border border-[#E2D6C8] bg-[#FAF6F0] px-2 py-1.5 font-mono text-[11px]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => void handleAddBudgetMapping(plan)}
-                    className="rounded-xl bg-[#A63D17] px-2.5 py-1.5 text-[11px] font-semibold text-white"
-                  >
-                    + Pos
-                  </button>
-                </div>
-              </div>
-            </section>
-          ))}
+          {regularShoppingPlans.map((plan) => renderPlanCard(plan, false))}
         </div>
       ) : subTab === 'saran' ? (
         <div className="space-y-3">
+          {/* Form Buat Section Rencana Distribusi (Transfer Istri, Hak Suami, Lainnya) */}
+          <form
+            onSubmit={handleCreateDistributionPlan}
+            className="space-y-2 rounded-[20px] border border-[#E8DFD5] bg-white p-3.5 shadow-sm"
+          >
+            <div className="flex items-center gap-2 text-[13px] font-bold text-[#2B1E20]">
+              <Send className="h-4 w-4 text-[#A63D17]" />
+              <span>Buat Section Rencana Distribusi</span>
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newDistTag}
+                onChange={(e) => setNewDistTag(e.target.value)}
+                placeholder="Istri / Suami"
+                className="w-24 rounded-xl border border-[#E2D6C8] bg-[#FAF6F0] px-2.5 py-1.5 text-[12px]"
+              />
+              <input
+                type="text"
+                value={newDistTitle}
+                onChange={(e) => setNewDistTitle(e.target.value)}
+                required
+                placeholder="Mis. Transfer Bulanan Istri / Hak Suami"
+                className="min-w-0 flex-1 rounded-xl border border-[#E2D6C8] bg-[#FAF6F0] px-3 py-1.5 text-[12px]"
+              />
+              <button
+                type="submit"
+                className="rounded-xl bg-[#A63D17] px-3 py-1.5 text-[12px] font-semibold text-white"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+          </form>
+
+          {/* Daftar Section Rencana Distribusi Custom */}
+          {distributionPlans.map((plan) => renderPlanCard(plan, true))}
           {allocationPlan && (
             <section className="rounded-[20px] border border-[#E8DFD5] bg-white p-4 shadow-sm">
               <div className="flex items-center justify-between">
