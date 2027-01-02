@@ -90,6 +90,7 @@ export function CatatuPengingatTab({
   onChanged,
 }: CatatuPengingatTabProps) {
   const [subTab, setSubTab] = useState<'rutin' | 'hutang' | 'custom'>('rutin');
+  const [paidFilter, setPaidFilter] = useState<'unpaid' | 'paid'>('unpaid');
   const [weekOffset, setWeekOffset] = useState(0);
   const [selectedIsoDate, setSelectedIsoDate] = useState<string | null>(null);
   const [monthModalOpen, setMonthModalOpen] = useState(false);
@@ -231,9 +232,14 @@ export function CatatuPengingatTab({
   }, [bills, subTab, selectedIsoDate]);
 
   const isPaid = (b: TvBillItem) => b.status === 'paid' || b.is_paid === true;
-  const urgentBills = visibleBills.filter((b) => !isPaid(b)).slice(0, 1);
-  const upcomingBills = visibleBills.filter((b) => !isPaid(b)).slice(1);
+  const unpaidAll = visibleBills.filter((b) => !isPaid(b));
   const paidBills = visibleBills.filter((b) => isPaid(b));
+  const urgentBills = unpaidAll.slice(0, 1);
+  const upcomingBills = unpaidAll.slice(1);
+  const totalPaidAmount = paidBills.reduce(
+    (sum, b) => sum + (b.paid_amount && b.paid_amount > 0 ? b.paid_amount : (b.original_amount ?? b.amount)),
+    0,
+  );
 
   const claims = claimsData?.claims ?? [];
   const activeClaims = claims.filter((c) => c.status !== 'SETTLED');
@@ -545,15 +551,43 @@ export function CatatuPengingatTab({
       ) : (
         <>
           {(subTab === 'hutang' || subTab === 'rutin') && (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => openAddBill(subTab === 'rutin' ? 'RECURRING_BILL' : 'ARREARS')}
-                className="inline-flex items-center gap-1 rounded-full bg-[#A63D17] px-3.5 py-1.5 text-[12px] font-semibold text-white"
-              >
-                <Plus className="h-3.5 w-3.5" />{' '}
-                {subTab === 'rutin' ? 'Tambah Tagihan Rutin' : 'Tambah Hutang'}
-              </button>
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="grid grid-cols-2 rounded-full border border-[#E8DFD5] bg-[#F5EFE8] p-0.5 text-[11.5px]">
+                  <button
+                    type="button"
+                    onClick={() => setPaidFilter('unpaid')}
+                    className={`rounded-full px-3 py-1 font-semibold transition ${
+                      paidFilter === 'unpaid' ? 'bg-white text-[#2B1E20] shadow-xs' : 'text-[#6C625F]'
+                    }`}
+                  >
+                    Belum Lunas ({unpaidAll.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaidFilter('paid')}
+                    className={`rounded-full px-3 py-1 font-semibold transition ${
+                      paidFilter === 'paid' ? 'bg-white text-[#1E6B43] shadow-xs' : 'text-[#6C625F]'
+                    }`}
+                  >
+                    Sudah Lunas ({paidBills.length})
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openAddBill(subTab === 'rutin' ? 'RECURRING_BILL' : 'ARREARS')}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#A63D17] px-3 py-1.5 text-[11.5px] font-semibold text-white"
+                >
+                  <Plus className="h-3.5 w-3.5" />{' '}
+                  {subTab === 'rutin' ? 'Tambah Tagihan' : 'Tambah Hutang'}
+                </button>
+              </div>
+              <div className="flex items-center justify-between rounded-2xl border border-[#DDF3E4] bg-[#F3FBF6] px-3.5 py-2 text-[12px]">
+                <span className="font-medium text-[#1E6B43]">Total Dibayar Periode Ini</span>
+                <span className="font-mono font-bold tabular-nums text-[#1E6B43]">
+                  {formatIdr(totalPaidAmount, hideAmounts)}
+                </span>
+              </div>
             </div>
           )}
 
@@ -652,7 +686,7 @@ export function CatatuPengingatTab({
           )}
 
           {/* Segera Jatuh Tempo */}
-          {urgentBills.length > 0 && (
+          {paidFilter === 'unpaid' && urgentBills.length > 0 && (
             <section className="space-y-2">
               <div className="flex items-center justify-between text-[12px]">
                 <span className="font-semibold text-[#2B1E20]">Segera Jatuh Tempo</span>
@@ -715,7 +749,7 @@ export function CatatuPengingatTab({
           )}
 
           {/* Jadwal Berikutnya */}
-          {upcomingBills.length > 0 && (
+          {paidFilter === 'unpaid' && upcomingBills.length > 0 && (
             <section className="space-y-2">
               <p className="text-[12px] font-semibold text-[#6C625F]">Jadwal Berikutnya</p>
               {upcomingBills.map((b, i) => {
@@ -774,7 +808,7 @@ export function CatatuPengingatTab({
           )}
 
           {/* Sudah Lunas Periode Ini */}
-          {paidBills.length > 0 && (
+          {paidFilter === 'paid' && paidBills.length > 0 && (
             <section className="space-y-2">
               <p className="text-[12px] font-semibold text-[#6C625F]">Sudah Lunas Periode Ini</p>
               {paidBills.map((b) => (

@@ -37,6 +37,7 @@ interface CatatuRencanaTabProps {
   hideAmounts: boolean;
   isHusband: boolean;
   periodKey?: string;
+  initialSubTab?: 'anggaran' | 'tabungan' | 'pemasukan' | 'belanja' | 'saran';
   allocationPlan: AllocationPlanPayload | null;
   onExecuteBatchTransfer: (items: AllocationPlanPayload['istri_items']) => Promise<string | null>;
   onRescueToSuami: () => Promise<void>;
@@ -74,6 +75,7 @@ export function CatatuRencanaTab({
   hideAmounts,
   isHusband,
   periodKey,
+  initialSubTab,
   allocationPlan,
   onExecuteBatchTransfer,
   onRescueToSuami,
@@ -81,7 +83,12 @@ export function CatatuRencanaTab({
   onOpenIncomeControl,
   onChanged,
 }: CatatuRencanaTabProps) {
-  const [subTab, setSubTab] = useState<'anggaran' | 'tabungan' | 'pemasukan' | 'belanja' | 'saran'>('anggaran');
+  const [subTab, setSubTab] = useState<'anggaran' | 'tabungan' | 'pemasukan' | 'belanja' | 'saran'>(
+    initialSubTab ?? 'anggaran',
+  );
+  useEffect(() => {
+    if (initialSubTab) setSubTab(initialSubTab);
+  }, [initialSubTab]);
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [batchFeedback, setBatchFeedback] = useState<{ ok: boolean; msg: string } | null>(null);

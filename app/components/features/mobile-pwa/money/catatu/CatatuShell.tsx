@@ -116,6 +116,7 @@ export function CatatuShell() {
   const [includeFamily, setIncludeFamily] = useState(false);
   const [prefsLoaded, setPrefsLoaded] = useState(false);
   const [activeTab, setActiveTab] = useState<CatatuTab>('laporan');
+  const [rencanaSubTab, setRencanaSubTab] = useState<'anggaran' | 'tabungan' | 'pemasukan' | 'belanja' | 'saran'>('anggaran');
   const [health, setHealth] = useState<TvFamilyHealthPayload | null>(null);
   const [dashboard, setDashboard] = useState<MoneyDashboardPayload | null>(null);
   const [allocationPlan, setAllocationPlan] = useState<AllocationPlanPayload | null>(null);
@@ -367,7 +368,14 @@ export function CatatuShell() {
             latestBatch={allocationPlan?.executed_batches?.[0] ?? null}
             recentActivities={health.recent_activities}
             expenseCoas={expenseCoas}
-            onGoToRencana={() => setActiveTab('rencana')}
+            onGoToRencana={() => {
+              setRencanaSubTab('anggaran');
+              setActiveTab('rencana');
+            }}
+            onGoToBelanja={() => {
+              setRencanaSubTab('belanja');
+              setActiveTab('rencana');
+            }}
             onGoToPengingat={() => setActiveTab('pengingat')}
             onOpenQuickRecord={() => setQuickRecordOpen(true)}
             onSaved={loadAll}
@@ -399,6 +407,7 @@ export function CatatuShell() {
             hideAmounts={hideAmounts}
             isHusband={isHusband}
             periodKey={health.period.period_key}
+            initialSubTab={rencanaSubTab}
             allocationPlan={allocationPlan}
             onExecuteBatchTransfer={handleExecuteBatchTransfer}
             onRescueToSuami={handleRescueToSuami}

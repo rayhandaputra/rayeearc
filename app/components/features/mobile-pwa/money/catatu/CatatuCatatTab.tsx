@@ -33,6 +33,7 @@ interface CatatuCatatTabProps {
   recentActivities: TvActivityItem[];
   expenseCoas: CoaOption[];
   onGoToRencana: () => void;
+  onGoToBelanja?: () => void;
   onGoToPengingat: () => void;
   onOpenQuickRecord: () => void;
   onSaved: () => Promise<void>;
@@ -56,6 +57,7 @@ export function CatatuCatatTab({
   recentActivities,
   expenseCoas,
   onGoToRencana,
+  onGoToBelanja,
   onGoToPengingat,
   onOpenQuickRecord,
   onSaved,
@@ -572,6 +574,15 @@ export function CatatuCatatTab({
           >
             <Zap className="h-3 w-3 text-[#A63D17]" /> Catat Cepat
           </button>
+          {onGoToBelanja && (
+            <button
+              type="button"
+              onClick={onGoToBelanja}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#E8DFD5] bg-white px-2.5 py-1 text-[11px] font-medium text-[#2B1E20]"
+            >
+              <ShoppingBag className="h-3 w-3 text-[#A63D17]" /> Belanja
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void submitText('Berapa sisa uang bebas siklus ini?')}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Flame, X } from 'lucide-react';
 import { moneyApi } from '~/modules/glow/api';
 import type { ActiveBillOrInstallment, CoaOption } from '../../types';
@@ -57,6 +57,14 @@ export function PaymentModal({
   const [galiTargetPeriod, setGaliTargetPeriod] = useState(nextCycleKey);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!item) return;
+    setAmountInput(String(item.amount ?? ''));
+    setPrincipalInput(item.principal_per_month != null ? String(item.principal_per_month) : '');
+    setInterestInput(item.interest_per_month != null ? String(item.interest_per_month) : '');
+    setErrorMsg(null);
+  }, [item]);
 
   if (!item) return null;
 
